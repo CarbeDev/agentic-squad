@@ -1,0 +1,21 @@
+name: Idea
+description: Suggest a change to the kit, starting from a problem you hit.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were trying to do, and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you suggest
+      description: Optional. How the kit could solve it.
+  - type: textarea
+    id: context
+    attributes:
+      label: Your setup
+      description: Optional. Your stack, the size of your repo, how you use the squad.

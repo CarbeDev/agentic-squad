@@ -1,0 +1,28 @@
+# Pull requests come from the maintainer only (see CONTRIBUTING.md): close the others,
+# politely, with a pointer to issues. pull_request_target runs with the base repo's token
+# but never checks out or runs the pull request's code.
+name: close-external-prs
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: >-
+      github.event.pull_request.author_association != 'OWNER' &&
+      github.event.pull_request.author_association != 'MEMBER' &&
+      github.event.pull_request.author_association != 'COLLABORATOR' &&
+      github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close with a pointer to issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr close "$PR" --repo "$REPO" --comment "Thank you for taking the time! This project accepts changes through issues only: pull requests are written by the maintainer, so the kit's instructions, guardrails and install steps stay consistent. Could you open an issue describing the problem or the idea? You will be credited in the fix. Details: https://github.com/$REPO/blob/main/CONTRIBUTING.md"

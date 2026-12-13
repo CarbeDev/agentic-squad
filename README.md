@@ -111,6 +111,13 @@ The website reads its docs straight from `docs/`: edit the Markdown there, GitHu
 The diagrams are drawn by `docs/img/diagrams.py` and the share images by `site/scripts/og.py`:
 run them again after changing a diagram, adding a doc or renaming one.
 
+## Contributing
+
+Bugs and ideas are welcome as [issues](https://github.com/yoanbernabeu/agentic-squad/issues/new/choose).
+Pull requests are written by the maintainer only: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 [MIT](LICENSE)

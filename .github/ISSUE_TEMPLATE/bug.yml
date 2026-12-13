@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in the kit does not work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Never paste a token, a pairing link (`orca://pair?...`) or a login.**
+        A security problem? Do not open an issue: follow SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: The step of the install or of the flow, the commands, and the output or the error.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Orca (`orca --version`), the server's OS, and the kit's commit (`git rev-parse --short HEAD`).
+      placeholder: Orca 1.4.308, Ubuntu 24.04, kit 3d8dfde
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The install (install-squad skill or bootstrap)
+        - A bot or the flow
+        - The factory-guard check
+        - The docs or the website
+        - Something else
+    validations:
+      required: true

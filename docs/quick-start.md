@@ -19,7 +19,22 @@ The `install-squad` skill does the work; you sign in and click where only you ca
    git clone https://github.com/yoanbernabeu/agentic-squad.git
    ```
 2. In an agent chat on that folder, ask: **install my squad**.
-3. Answer its first questions: your server's address and SSH port, your repo, a name for the server.
+3. Answer its first questions: your server's address and SSH port, your repo, a name for the server,
+   and whether the server will host other squads later.
+
+It reads your repo to draft its profile, then asks only what the code cannot tell:
+
+| Question | Default |
+|---|---|
+| How the bots address you | |
+| The language your bots write in | |
+| Your timezone, for the schedules | |
+| A bot name prefix, if the server will host several squads | none |
+| The PR size, in lines, above which the squad waits for you before release | 1000 |
+| A short description of your product, if your README is thin | |
+
+All of these live in `.factory/project.yaml`; you can change them later
+(see [Configuration](configuration.md)).
 
 The skill then goes through eight steps. Here is where it needs you:
 

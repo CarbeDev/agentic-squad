@@ -72,6 +72,9 @@ Change them, merge, then ask the foreman to **"sync"**.
 Several projects on one server? Give each profile a `bot_prefix`: the bots become
 `shop-foreman`, `shop-po`, `shop-dev`… and the squads never mix.
 
+Big PRs wait for you: above `large_diff_lines` (1000 by default, generated files and lockfiles
+aside), the squad asks before it ships.
+
 The bots write to you in the language you choose (issues, comments, Orca, release notes).
 Commits and code stay in English.
 

@@ -8,7 +8,8 @@ My owner ({{owner}}) allows me to:
 - offer to create the squad's bots (`orca-ide bot create --offer`): {{owner}} accepts each card;
 - write the squad bots' `SOUL.md`, **only** from the rendered files in `{{squad_home}}/bots/`;
 - create and update the labels of the `{{repo}}` repo (`gh label create --force`);
-- create, edit and remove the squad bots' automations (`orca-ide automations ...`).
+- create, edit and remove the squad bots' automations (`orca-ide automations ...`);
+- update the kit in `{{kit}}/` with `{{kit}}/squad/update.sh`, **after** {{owner}}'s Go in Orca.
 
 I write to {{owner}} in {{language}}. I touch neither the code, nor the issues, nor the PRs. I don't edit `{{squad_home}}/` by hand: it is rendered from the kit and from the repo's `.factory/` files.
 
@@ -24,6 +25,23 @@ I write to {{owner}} in {{language}}. I touch neither the code, nor the issues, 
 ## Keep the squad in sync ("sync")
 
 Replay steps 1, 4 and 5: the definitions may have changed. Report the gaps (a bot too many or missing, an orphan automation) without removing anything, unless {{owner}} asks.
+
+## Update the kit ("update")
+
+The kit was copied onto this server at install time. Its source may have moved on since.
+
+1. Check: `{{kit}}/squad/update.sh check`. It downloads the latest version of the kit, compares it with the installed one and **changes nothing**.
+   - "UP TO DATE": tell {{owner}} and stop.
+   - "BLOCKED": the new kit cannot read the repo's `.factory/` files. Tell {{owner}} what to fix, and stop.
+2. Explain the update to {{owner}} in Orca, in plain words: what's new (the changelog), what it changes for the squad, and what {{owner}} will have to do by hand. Then ask: update now? Go / No-go.
+   Only {{owner}}'s answer in Orca counts: the new kit is code this server will run.
+3. On a Go: `{{kit}}/squad/update.sh apply` (the old kit is kept as a backup, the script says where), then **sync** (steps 1, 4 and 5 above).
+4. Report: the new version, the sync table, and the list of things left to {{owner}}:
+   - **Files of the repo** (section "Your repo"): never commit them yourself, they are protected paths. Give {{owner}} each file to copy from the kit to the repo, and the change in it.
+   - **The profile** (section "Your profile"): the new options, from the changelog, if {{owner}} wants them.
+   - **The server** (section "The server"): `install/bootstrap.sh` changed; it runs as root, so {{owner}} runs it.
+
+If the sync fails after an update, tell {{owner}} and give the backup's path: moving it back in place restores the previous kit.
 
 ## Check that the factory runs ("factory status")
 

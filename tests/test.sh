@@ -63,6 +63,29 @@ printf 'repo: a/b\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel
 check "rejects a missing test command" "! python3 '$KIT/squad/render.py' --project '$TMP/bad' --out '$TMP/o6'"
 check "no profile, clear error" "{ python3 '$KIT/squad/render.py' --project '$TMP/nothing' --out '$TMP/o7' 2>&1 || true; } | grep -q 'templates/.factory/project.yaml'"
 
+echo "Update the kit"
+U="$TMP/upd"; mkdir -p "$U/home/.squad"
+(cd "$KIT" && git ls-files -z -co --exclude-standard | xargs -0 tar -cf - ) | { mkdir -p "$U/kit" && tar -xf - -C "$U/kit"; }
+cp -R "$U/kit" "$U/new"
+echo "$TMP/ld" > "$U/home/.squad/clone"
+upd() { SQUAD_HOME="$U/home/.squad" KIT_FROM="$U/new" bash "$U/kit/squad/update.sh" "$@"; }
+check "up to date when nothing changed" "upd check | grep -q 'UP TO DATE'"
+echo "# changed" >> "$U/new/squad/bots/dev/SOUL.md"
+echo "# changed" >> "$U/new/templates/.github/workflows/factory-guard.yml"
+printf -- '- A new thing.\n' >> "$U/new/CHANGELOG.md"
+upd check > "$U/report.txt" || true
+check "check finds the changed bot" "grep -q 'changed squad/bots/dev/SOUL.md' '$U/report.txt'"
+check "check lists the repo file to copy" "grep -A1 'Your repo' '$U/report.txt' | grep -q 'factory-guard.yml'"
+check "check shows the changelog" "grep -q 'A new thing' '$U/report.txt'"
+check "check changes nothing" "upd check >/dev/null && ! grep -q '# changed' '$U/kit/squad/bots/dev/SOUL.md'"
+cp -R "$U/new" "$U/broken"; sed -i.bak 's/^REQUIRED = \[/REQUIRED = ["a_new_field", /' "$U/broken/squad/render.py"
+{ SQUAD_HOME="$U/home/.squad" KIT_FROM="$U/broken" bash "$U/kit/squad/update.sh" apply || true; } > "$U/blocked.txt" 2>&1
+check "blocks a kit that cannot render the profile" "grep -q 'BLOCKED' '$U/blocked.txt' && grep -q 'a_new_field' '$U/blocked.txt'"
+check "a blocked update changes nothing" "! grep -q '# changed' '$U/kit/squad/bots/dev/SOUL.md'"
+check "apply installs the new kit" "upd apply | grep -q UPDATED && grep -q '# changed' '$U/kit/squad/bots/dev/SOUL.md'"
+check "apply keeps a backup" "ls -d '$U'/kit.bak-* && ! grep -q '# changed' '$U'/kit.bak-*/squad/bots/dev/SOUL.md"
+check "up to date after apply" "upd check | grep -q 'UP TO DATE'"
+
 echo "factory-guard"
 yq '.jobs.guard.steps[1].run' "$KIT/templates/.github/workflows/factory-guard.yml" > "$TMP/guard.sh"
 G="$TMP/repo"; git init -q -b main "$G"; cd "$G"

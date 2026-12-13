@@ -71,6 +71,9 @@ Two files in **your** repo drive everything:
 
 Change them, merge, then ask the foreman to **"sync"**.
 
+New version of the kit? Ask the foreman to **"update"**: it tells you what is new, waits for your
+Go, installs it and syncs the squad.
+
 Several projects on one server? Give each profile a `bot_prefix`: the bots become
 `shop-foreman`, `shop-po`, `shop-dev`… and the squads never mix.
 

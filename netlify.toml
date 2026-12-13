@@ -1,0 +1,51 @@
+# The website (site/) on Netlify. The custom domain, agentic-squad.yoandev.co, is set in the
+# Netlify UI (Domain management), not here.
+[build]
+  base = "site"
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  PNPM_VERSION = "9.15.0"
+
+# /docs/ has no page of its own: send it to the first one
+[[redirects]]
+  from = "/docs"
+  to = "/docs/quick-start/"
+  status = 301
+
+[[redirects]]
+  from = "/docs/"
+  to = "/docs/quick-start/"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# fingerprinted by Astro: cache for good
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# the docs as Markdown, for AI assistants and anyone who wants the source
+[[headers]]
+  for = "/docs/*.md"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+
+[[headers]]
+  for = "/*.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"

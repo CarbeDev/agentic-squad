@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import { relativeLinksToGitHub } from './src/lib/remark-repo-links.mjs';
 import { REPO_URL } from './src/data/site.mjs';
 
-// Served at https://agentic-squad.yoandev.co (public/CNAME). To serve it elsewhere, under
-// a path, set SITE_URL and SITE_BASE, e.g. SITE_BASE=/agentic-squad for <user>.github.io.
+// Served at https://agentic-squad.yoandev.co, by Netlify (see netlify.toml at the repo root).
+// To serve it elsewhere, set SITE_URL, and SITE_BASE if it lives under a path.
 export default defineConfig({
   site: process.env.SITE_URL ?? 'https://agentic-squad.yoandev.co',
   base: process.env.SITE_BASE ?? '/',

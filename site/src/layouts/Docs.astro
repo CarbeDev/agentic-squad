@@ -8,15 +8,20 @@ import Search from '../components/Search.astro';
 import '../styles/docs.css';
 import { REPO_URL, BRANCH, SITE_NAME, AUTHOR } from '../data/site.mjs';
 
-interface Item { slug: string; title: string }
+interface Item { slug: string; title: string; bot?: string; children?: Item[] }
 interface Props {
   title: string; description: string; slug: string; nav: Item[];
+  parent?: string; bot?: string;
   headings: { depth: number; slug: string; text: string }[];
   prev?: Item; next?: Item;
 }
-const { title, description, slug, nav, headings, prev, next } = Astro.props;
+const { title, description, slug, parent, bot, nav, headings, prev, next } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const index = nav.findIndex((n) => n.slug === slug);
+const current = parent ?? slug;   // a bot's page sits under "The squad" in the contents
+const index = nav.findIndex((n) => n.slug === current);
+const avatar = (b: string) => `${base}img/avatars/${b}.png`;
+// the pager shows a page's number, or a bot's avatar
+const num = (it: Item) => nav.findIndex((n) => n.slug === it.slug) + 1;
 const toc = headings.filter((h) => h.depth === 2);
 const img = (f: string) => `url(${base}img/${f})`;
 const page = new URL(Astro.url.pathname, Astro.site).href;
@@ -46,7 +51,10 @@ const jsonLd = [
 
   <header class="doc-hero" style={`--sky: ${img('hero-0.webp')}; --hills: ${img('hero-1.webp')}`}>
     <div class="doc-hero-hills" aria-hidden="true"></div>
-    <h1 class="doc-title display"><span class="doc-num">{index + 1}</span>{title}</h1>
+    <h1 class="doc-title display">
+      {bot ? <img class="doc-avatar" src={avatar(bot)} alt="" width="96" height="96" /> : <span class="doc-num">{index + 1}</span>}
+      {title}
+    </h1>
     <div class="doc-hero-ground" aria-hidden="true"></div>
   </header>
 
@@ -56,11 +64,21 @@ const jsonLd = [
       <nav aria-label="Docs">
         <ol>
           {nav.map((n, i) => (
-            <li class={n.slug === slug ? 'is-current' : undefined}>
+            <li class={n.slug === current ? 'is-current' : undefined}>
               <a href={`${base}docs/${n.slug}/`} aria-current={n.slug === slug ? 'page' : undefined}>
                 <span class="n">{i + 1}</span>{n.title}
               </a>
-              {n.slug === slug && toc.length > 1 && (
+              {n.slug === current && n.children?.length ? (
+                <ul class="doc-bots" aria-label="The bots">
+                  {n.children.map((c) => (
+                    <li class={c.slug === slug ? 'is-current' : undefined}>
+                      <a href={`${base}docs/${c.slug}/`} aria-current={c.slug === slug ? 'page' : undefined}>
+                        <img src={avatar(c.bot!)} alt="" width="24" height="24" loading="lazy" />{c.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : n.slug === slug && toc.length > 1 && (
                 <ul aria-label="On this page">
                   {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
                 </ul>
@@ -82,8 +100,8 @@ const jsonLd = [
       </article>
 
       <nav class="doc-pager" aria-label="Previous and next page">
-        {prev ? <a class="prev" href={`${base}docs/${prev.slug}/`}><small>Previous</small><span>{nav.indexOf(prev) + 1}</span> {prev.title}</a> : <span />}
-        {next ? <a class="next" href={`${base}docs/${next.slug}/`}><small>Next</small><span>{nav.indexOf(next) + 1}</span> {next.title}</a> : <span />}
+        {prev ? <a class="prev" href={`${base}docs/${prev.slug}/`}><small>Previous</small>{prev.bot ? <img src={avatar(prev.bot)} alt="" width="28" height="28" /> : <span>{num(prev)}</span>} {prev.title}</a> : <span />}
+        {next ? <a class="next" href={`${base}docs/${next.slug}/`}><small>Next</small>{next.bot ? <img src={avatar(next.bot)} alt="" width="28" height="28" /> : <span>{num(next)}</span>} {next.title}</a> : <span />}
       </nav>
     </div>
   </div>

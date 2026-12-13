@@ -5,6 +5,7 @@ import { DOCS } from '../data/site.mjs';
 
 export interface Doc {
   slug: string; title: string; description: string; group: string; body: string;
+  parent?: string; bot?: string;
   entry: CollectionEntry<'docs'>;
 }
 
@@ -36,7 +37,7 @@ export async function getDocs(): Promise<Doc[]> {
     const body = entry.body ?? '';
     const title = body.match(/^#\s+(.+)$/m)?.[1].trim() ?? d.title;
     const afterTitle = body.split(/^#\s+.+$/m)[1] ?? '';
-    const first = afterTitle.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^[#!|`>-]/.test(p)) ?? '';
-    return { slug: d.slug, title, description: short(plain(first)), group: d.group, body, entry };
+    const first = afterTitle.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^[#!|`><-]/.test(p)) ?? '';
+    return { slug: d.slug, title, description: short(plain(first)), group: d.group, parent: d.parent, bot: d.bot, body, entry };
   });
 }

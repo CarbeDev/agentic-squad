@@ -15,3 +15,6 @@ from its first release.
 - Bot name prefixes, for several squads on one server (`bot_prefix`).
 - A configurable size above which a PR waits for a human (`large_diff_lines`, 1000 by default).
 - The website and docs, at https://agentic-squad.yoandev.co.
+- An avatar for each bot (`squad/bots/<bot>/avatar.png`), to use as its picture in Orca.
+- A docs page for each bot: what wakes it up, what it may change, who it hands over to and
+  when it asks for you.

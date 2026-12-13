@@ -15,7 +15,7 @@ const base = import.meta.env.BASE_URL;
     </div>
     <nav class="ft-col" aria-label="Docs">
       <h2>Docs</h2>
-      <ul>{DOCS.map((d) => <li><a href={`${base}docs/${d.slug}/`}>{d.title}</a></li>)}</ul>
+      <ul>{DOCS.filter((d) => !d.parent).map((d) => <li><a href={`${base}docs/${d.slug}/`}>{d.title}</a></li>)}</ul>
     </nav>
     <nav class="ft-col" aria-label="Project">
       <h2>Project</h2>

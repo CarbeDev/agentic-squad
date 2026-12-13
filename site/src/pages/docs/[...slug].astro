@@ -5,16 +5,19 @@ import { getDocs } from '../../lib/docs';
 
 export async function getStaticPaths() {
   const docs = await getDocs();
-  const nav = docs.map(({ slug, title }) => ({ slug, title }));
+  // the contents list the top-level pages; the bots' pages hang under "The squad"
+  const all = docs.map(({ slug, title, parent, bot }) => ({ slug, title, parent, bot }));
+  const nav = all.filter((d) => !d.parent).map((d) => ({ ...d, children: all.filter((c) => c.parent === d.slug) }));
   return docs.map((doc, i) => ({
     params: { slug: doc.slug },
-    props: { doc, nav, prev: nav[i - 1], next: nav[i + 1] },
+    props: { doc, nav, prev: all[i - 1], next: all[i + 1] },
   }));
 }
 
 const { doc, nav, prev, next } = Astro.props;
 const { Content, headings } = await render(doc.entry);
 ---
-<Docs title={doc.title} description={doc.description} slug={doc.slug} nav={nav} headings={headings} prev={prev} next={next}>
+<Docs title={doc.title} description={doc.description} slug={doc.slug} parent={doc.parent} bot={doc.bot}
+  nav={nav} headings={headings} prev={prev} next={next}>
   <Content />
 </Docs>

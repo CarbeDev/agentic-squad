@@ -29,18 +29,20 @@ an issue carries its label. If one does, the bot takes the oldest, locks it with
 
 ## The roles
 
+Each bot has its own page in [The squad](squad.md).
+
 | Bot | Takes | Does | Hands over to |
 |---|---|---|---|
-| `discovery` | untriaged feedback issues | Groups them, checks the code, opens one topic per real problem, with evidence | `factory:intake` |
-| `po` | `factory:intake` | Writes an opportunity brief: problem, evidence, success criterion, scope, a recommendation | you |
-| `spec` | `factory:ready-for-spec` | Writes a testable spec on a branch, as a draft PR | `factory:spec-review` |
-| `spec-review` | `factory:spec-review` | Reviews the spec in a fresh context: fidelity, testability, edge cases, risks | `factory:gate` or back to `spec` |
-| `gatekeeper` | `factory:gate` | Applies your policy; relays your decisions | the next step, or you |
-| `tests` | `factory:ready-for-tests` | One test or more per acceptance criterion, and proof they fail first | `factory:ready-for-dev` |
-| `dev` | `factory:ready-for-dev` | The code that makes the tests pass, never touching the tests | `factory:in-review` |
-| `review` | `factory:in-review` | One review in a fresh context: spec compliance, test integrity, security, quality | `factory:gate` or back to `dev` |
-| `release` | `factory:ready-to-release` | Merges, tags, writes release notes for users, answers the people who reported the problem | `factory:released` |
-| `foreman` | (on request) | Builds and maintains the squad from the kit | |
+| [`discovery`](bots/discovery.md) | untriaged feedback issues | Groups them, checks the code, opens one topic per real problem, with evidence | `factory:intake` |
+| [`po`](bots/po.md) | `factory:intake` | Writes an opportunity brief: problem, evidence, success criterion, scope, a recommendation | you |
+| [`spec`](bots/spec.md) | `factory:ready-for-spec` | Writes a testable spec on a branch, as a draft PR | `factory:spec-review` |
+| [`spec-review`](bots/spec-review.md) | `factory:spec-review` | Reviews the spec in a fresh context: fidelity, testability, edge cases, risks | `factory:gate` or back to `spec` |
+| [`gatekeeper`](bots/gatekeeper.md) | `factory:gate` | Applies your policy; relays your decisions | the next step, or you |
+| [`tests`](bots/tests.md) | `factory:ready-for-tests` | One test or more per acceptance criterion, and proof they fail first | `factory:ready-for-dev` |
+| [`dev`](bots/dev.md) | `factory:ready-for-dev` | The code that makes the tests pass, never touching the tests | `factory:in-review` |
+| [`review`](bots/review.md) | `factory:in-review` | One review in a fresh context: spec compliance, test integrity, security, quality | `factory:gate` or back to `dev` |
+| [`release`](bots/release.md) | `factory:ready-to-release` | Merges, tags, writes release notes for users, answers the people who reported the problem | `factory:released` |
+| [`foreman`](bots/foreman.md) | (on request) | Builds and maintains the squad from the kit | |
 
 ## Where you come in
 

@@ -174,3 +174,45 @@ body.docs { background: var(--night-deep); color: var(--dawn); }
 /* diagrams, drawn by docs/img/diagrams.py and inlined from docs/img/ */
 .prose figure.diagram { margin: 2rem 0; }
 .prose figure.diagram svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .6)); }
+
+/* ---------- the squad: one page per bot ---------- */
+/* the bot's portrait takes the place of the step number */
+.doc-avatar {
+  width: 1.45em; height: 1.45em; align-self: center; flex: none;
+  border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 3px var(--window), 0 10px 30px rgba(14, 18, 28, .55);
+}
+.doc-contents .doc-bots { gap: 0; }
+.doc-contents .doc-bots a { display: flex; align-items: center; gap: .55rem; padding: .2rem 0; }
+.doc-contents .doc-bots img { width: 1.5rem; height: 1.5rem; border-radius: 50%; object-fit: cover; opacity: .75; }
+.doc-contents .doc-bots a:hover img, .doc-contents .doc-bots .is-current img { opacity: 1; }
+.doc-contents .doc-bots .is-current a { color: var(--window); }
+
+/* a bot's page opens on its portrait, on the right of the lead paragraph */
+.prose > img[align="right"] {
+  float: right; width: 13rem; height: 13rem; margin: 0 0 1rem 1.5rem;
+  border-radius: 6px; object-fit: cover;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 12px 28px rgba(60, 40, 20, .25);
+}
+.prose > h1:first-child + img + p { margin-top: 0; font-size: 1.25rem; line-height: 1.5; color: #2F3647; }
+.prose > img[align="right"] ~ h2 { clear: both; }
+
+/* the squad page: the table becomes a grid of cards */
+.prose table.squad { display: block; border: 0; }
+.prose table.squad tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; }
+.prose table.squad tr {
+  display: flex; flex-direction: column; gap: .7rem; padding: 1rem;
+  background: #F3EADA; border-radius: 6px; border: 1px solid #E0D4BD;
+}
+.prose table.squad td { display: block; padding: 0; border: 0; white-space: normal; font-size: .93rem; line-height: 1.45; color: #3B4252; }
+.prose table.squad td:first-child a { display: block; }
+.prose table.squad img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.prose table.squad strong { font-size: 1.1rem; font-variation-settings: "wdth" 112; }
+.prose table.squad tr:hover { border-color: var(--kraft); }
+
+/* previous / next: a bot is shown by its portrait */
+.doc-pager a img { display: inline-block; width: 1.75rem; height: 1.75rem; border-radius: 50%; vertical-align: -.45rem; margin-right: .2rem; }
+
+@media (max-width: 60rem) {
+  .prose > img[align="right"] { width: 8rem; height: 8rem; margin-left: 1rem; }
+}

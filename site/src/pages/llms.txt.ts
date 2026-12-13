@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
     `Full docs in one file: ${url('llms-full.txt')}`,
     '',
     ...groups.flatMap((g) => [
-      `## ${g === 'Start' ? 'Getting started' : 'Using the kit'}`,
+      `## ${({ Start: 'Getting started', Squad: 'The bots' } as Record<string, string>)[g] ?? 'Using the kit'}`,
       '',
       ...docs.filter((d) => d.group === g).map((d) => `- [${d.title}](${url(`docs/${d.slug}.md`)}): ${d.description}`),
       '',

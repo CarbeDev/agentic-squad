@@ -10,7 +10,7 @@ export default defineConfig({
   base: process.env.SITE_BASE ?? '/',
   trailingSlash: 'always',
   markdown: {
-    remarkPlugins: [[relativeLinksToGitHub, { repoUrl: REPO_URL }]],
+    remarkPlugins: [[relativeLinksToGitHub, { repoUrl: REPO_URL, base: process.env.SITE_BASE ?? '/' }]],
     shikiConfig: { theme: 'github-dark-dimmed' },
   },
 });

@@ -13,10 +13,15 @@ export const AUTHOR = { name: 'YoanDev', url: 'https://yoandev.co' };
 export const REPO_URL = 'https://github.com/yoanbernabeu/agentic-squad';
 export const BRANCH = 'main';
 
-// The docs, in reading order. Each entry is a file of the repo's docs/ folder (without .md).
+// The docs, in reading order. Each entry is a file of the repo's docs/ folder (without .md);
+// the bots' pages live in docs/bots/.
 export const DOCS = [
   { slug: 'quick-start', title: 'Quick start', group: 'Start' },
   { slug: 'how-it-works', title: 'How it works', group: 'Start' },
+  { slug: 'squad', title: 'The squad', group: 'Start' },
+  // one page per bot, in the order of the line, under "The squad"
+  ...['discovery', 'po', 'spec', 'spec-review', 'gatekeeper', 'tests', 'dev', 'review', 'release', 'foreman']
+    .map((bot) => ({ slug: `bots/${bot}`, title: bot, group: 'Squad', parent: 'squad', bot })),
   { slug: 'configuration', title: 'Configuration', group: 'Use' },
   { slug: 'manual-setup', title: 'Manual setup', group: 'Use' },
   { slug: 'troubleshooting', title: 'Troubleshooting', group: 'Use' },

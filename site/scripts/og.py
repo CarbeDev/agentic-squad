@@ -3,7 +3,8 @@
 
     cd site && uv run --no-project --with pillow --with fonttools --with brotli python3 scripts/og.py
 
-Writes public/og/home.jpg and public/og/<doc>.jpg, one per page of ../docs/.
+Writes public/og/home.jpg, public/og/<doc>.jpg, one per page of ../docs/, and
+public/og/bots/<bot>.jpg, one per bot's page, with the bot's portrait.
 Uses the home page's own paper layers and the site's font (Archivo, from node_modules).
 Run it again after adding a doc or renaming one.
 """
@@ -82,8 +83,16 @@ def brand(im, label):
     ImageDraw.Draw(im).text((144, 72), label, font=font(125, 750, 30), fill=DAWN)
 
 
-def card(title, sub, out, with_factory, label="agentic-squad", size=76, width=700):
+def card(title, sub, out, with_factory, label="agentic-squad", size=76, width=700, avatar=None):
     im = plate(with_factory)
+    if avatar:  # the bot's portrait, on the right, in a warm frame
+        side = 430
+        face = Image.open(avatar).convert("RGBA").resize((side, side), Image.LANCZOS)
+        x, y = W - side - 64, (H - side) // 2
+        ImageDraw.Draw(im).rounded_rectangle((x - 6, y - 6, x + side + 6, y + side + 6), 14, fill=WINDOW)
+        mask = Image.new("L", (side, side))
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, side, side), 10, fill=255)
+        im.paste(face, (x, y), mask)
     brand(im, label)
     d = ImageDraw.Draw(im)
     f = font(125, 800, size)
@@ -105,6 +114,13 @@ def main():
     for md in sorted(DOCS.glob("*.md")):
         title = re.search(r"^#\s+(.+)$", md.read_text(), re.M).group(1).strip()
         card(title, "Docs", OUT / f"{md.stem}.jpg", False, size=96, width=1000)
+    (OUT / "bots").mkdir(exist_ok=True)
+    for md in sorted((DOCS / "bots").glob("*.md")):
+        avatar = SITE.parent / "squad" / "bots" / md.stem / "avatar.png"
+        size = 96   # long names (spec-review) shrink to stay clear of the portrait
+        while size > 56 and ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(md.stem, font=font(125, 800, size)) > 580:
+            size -= 4
+        card(md.stem, "A bot of the squad", OUT / "bots" / f"{md.stem}.jpg", False, size=size, width=600, avatar=avatar)
 
 
 if __name__ == "__main__":

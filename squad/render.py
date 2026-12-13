@@ -23,6 +23,7 @@ import yaml
 
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 REQUIRED = ["repo", "product", "owner", "language", "agent", "model"]
+PREFIX = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
 def fail(msg):
@@ -38,7 +39,16 @@ def load_project(path):
         fail(f"{path}: missing {', '.join(missing)}")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", data["repo"]):
         fail(f"{path}: repo must look like owner/name, got {data['repo']!r}")
+    prefix = str(data.get("bot_prefix") or "")
+    if prefix and not PREFIX.fullmatch(prefix):
+        fail(f"{path}: bot_prefix must be lowercase letters, digits and dashes, got {prefix!r}")
     return data
+
+
+def bot_name(p, role):
+    """A role's bot name: `<bot_prefix>-<role>`, or just the role without a prefix."""
+    prefix = p.get("bot_prefix") or ""
+    return f"{prefix}-{role}" if prefix else role
 
 
 def variables(p, clone, squad_home, kit):
@@ -74,6 +84,8 @@ def variables(p, clone, squad_home, kit):
         "clone": clone,
         "squad_home": squad_home,
         "kit": kit,
+        "bot_prefix": p.get("bot_prefix") or "",
+        "foreman": bot_name(p, "foreman"),
     }
 
 
@@ -112,13 +124,20 @@ def main():
         soul = fill((here / "bots" / role / "SOUL.md").read_text(), v, f"bots/{role}/SOUL.md")
         if role != "foreman":
             soul = soul.rstrip() + "\n\n" + common
-        (out / "bots" / role).mkdir()
-        (out / "bots" / role / "SOUL.md").write_text(soul)
+        (out / "bots" / bot_name(p, role)).mkdir()
+        (out / "bots" / bot_name(p, role) / "SOUL.md").write_text(soul)
 
     for name in ("labels.yaml", "automations.yaml", "FLOW.md"):
         text = fill((here / name).read_text(), v, name)
         if name.endswith(".yaml"):
-            yaml.safe_load(text)  # must still parse once filled
+            data = yaml.safe_load(text)  # must still parse once filled
+            if name == "automations.yaml":
+                for auto in data["automations"]:
+                    if auto["bot"] not in roles:
+                        fail(f"automations.yaml: unknown bot {auto['bot']!r}")
+                    auto["bot"] = bot_name(p, auto["bot"])
+                header = "# Rendered by squad/render.py for " + p["repo"] + ". Edit the kit, not this file.\n"
+                text = header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=200)
         (out / name).write_text(text)
 
     policy = a.project / ".factory" / "policy.yaml"
@@ -128,7 +147,7 @@ def main():
     shutil.copyfile(policy, out / "policy.yaml")
     shutil.copyfile(project_file, out / "project.yaml")
 
-    print(f"Rendered {len(roles)} bots for {p['repo']} into {out} (bots write in {p['language']}, model {p['model']}).")
+    print(f"Rendered {len(roles)} bots for {p['repo']} into {out} (bots write in {p['language']}, model {p['model']}, foreman: {v['foreman']}).")
 
 
 if __name__ == "__main__":

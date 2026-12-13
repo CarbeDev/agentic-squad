@@ -14,6 +14,8 @@ owner: Alex                       # how the bots address you, in Orca and on Git
 language: English                 # the language your bots write in (issues, comments, Orca, release notes).
                                   # Commits, branches and code stay in English.
 timezone: Europe/Paris            # for the automation schedules
+bot_prefix: ""                    # optional: running several squads on one server? "shop" names the bots
+                                  # shop-foreman, shop-po, shop-dev... Lowercase letters, digits, dashes.
 
 # --- The agents ---------------------------------------------------------------
 agent: claude                     # the agent CLI every bot and worker runs (`orca agent installed` lists them)

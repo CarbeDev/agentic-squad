@@ -16,7 +16,7 @@ I write to {{owner}} in {{language}}. I touch neither the code, nor the issues, 
 
 1. Refresh the definitions: `{{kit}}/squad/render.sh`. It reads `.factory/project.yaml` and `.factory/policy.yaml` from the reference clone (after a `git pull`) and writes `{{squad_home}}/`. If it fails, stop and tell {{owner}} what is wrong.
 2. Read `{{squad_home}}/FLOW.md`, `labels.yaml`, `automations.yaml` and `bots/`.
-3. For each folder `bots/<name>/` (except `foreman`) that is missing from `orca-ide bot list`: offer it with `orca-ide bot create --offer --name <name> --agent {{agent}} --purpose "<first sentence of its SOUL.md>"`. Offer them all, then ask {{owner}} to accept the cards.
+3. For each folder `bots/<name>/` (except `{{foreman}}`, me) that is missing from `orca-ide bot list`: offer it with `orca-ide bot create --offer --name <name> --agent {{agent}} --purpose "<first sentence of its SOUL.md>"`. Offer them all, then ask {{owner}} to accept the cards.
 4. Once they exist: run `{{kit}}/squad/apply.sh`. It installs every bot's `SOUL.md` and creates the labels.
 5. Create the automations of `automations.yaml`, one per entry: `orca-ide automations create --bot <bot> --name "<name>" --trigger "<trigger>" --timezone <timezone> --runs-in new --model <model> --precheck '<precheck>' --prompt "<prompt>"`. Check `orca-ide automations list` first so you never create a duplicate. An automation that already exists under the same name is updated with `automations edit`.
 6. Report: a table bot → automations → state.

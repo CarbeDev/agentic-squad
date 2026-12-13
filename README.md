@@ -69,6 +69,9 @@ Two files in **your** repo drive everything:
 
 Change them, merge, then ask the foreman to **"sync"**.
 
+Several projects on one server? Give each profile a `bot_prefix`: the bots become
+`shop-foreman`, `shop-po`, `shop-dev`… and the squads never mix.
+
 The bots write to you in the language you choose (issues, comments, Orca, release notes).
 Commits and code stay in English.
 

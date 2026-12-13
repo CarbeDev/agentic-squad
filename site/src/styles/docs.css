@@ -170,3 +170,7 @@ body.docs { background: var(--night-deep); color: var(--dawn); }
   .doc-pager .next { text-align: left; }
   .prose td:first-child { white-space: normal; }
 }
+
+/* diagrams, drawn by docs/img/diagrams.py and inlined from docs/img/ */
+.prose figure.diagram { margin: 2rem 0; }
+.prose figure.diagram svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .6)); }

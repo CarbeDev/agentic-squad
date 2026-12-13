@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 700" width="720" height="700" role="img" aria-label="The flow: feedback becomes a topic, a spec, tests, code and a release, with a stop for you before the work starts and before it ships" font-family="'Archivo Variable', Archivo, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>The flow: feedback becomes a topic, a spec, tests, code and a release, with a stop for you before the work starts and before it ships</title>
+<defs><marker id="flow-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#3A2A1C"/></marker><marker id="flow-arr-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 1 L0 5 L10 9 z" fill="#3A2A1C"/></marker></defs>
+<rect width="720" height="700" rx="12" fill="#F1E8D6"/>
+<rect x="7" y="7" width="706" height="686" rx="8" fill="none" stroke="#CDBFA6" stroke-width="1.2"/>
+<rect x="40" y="40" width="170" height="62" rx="8" fill="#F7F2E7" stroke="#6B5B43" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="125.0" y="68.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Feedback</text>
+<text x="125.0" y="87.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">issues from users</text>
+<path d="M214 71.0 H269" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="278" y="44" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="275" y="40" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="360.0" y="68.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">discovery</text>
+<text x="360.0" y="87.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">finds the real problems</text>
+<path d="M449 71.0 H504" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="513" y="44" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="510" y="40" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="595.0" y="68.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">po</text>
+<text x="595.0" y="87.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">writes the brief</text>
+<path d="M595.0 108 V164 H125.0 V212" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="320" y="146" width="20" height="38" rx="6" fill="#1E2430"/>
+<circle cx="330" cy="156" r="5.5" fill="#E2362B"/>
+<circle cx="330" cy="173" r="5.5" fill="#1F3A2A"/>
+<rect x="345" y="153.5" width="143.92000000000002" height="24.5" rx="4" fill="#F1E8D6"/>
+<text x="352" y="171" font-size="14.5" font-weight="700" fill="#1E2430" text-anchor="start" style="font-stretch:100%">You: Go or No-go</text>
+<rect x="43" y="224" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="40" y="220" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="125.0" y="248.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">spec</text>
+<text x="125.0" y="267.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">writes a testable spec</text>
+<path d="M214 251.0 H269" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="278" y="224" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="275" y="220" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="360.0" y="248.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">spec-review</text>
+<text x="360.0" y="267.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">checks it, fresh eyes</text>
+<path d="M449 251.0 H504" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="513" y="224" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="510" y="220" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="595.0" y="248.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">gatekeeper</text>
+<text x="595.0" y="267.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">applies your policy</text>
+<path d="M595.0 288 V344 H125.0 V392" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="320" y="326" width="20" height="38" rx="6" fill="#1E2430"/>
+<circle cx="330" cy="336" r="5.5" fill="#E2362B"/>
+<circle cx="330" cy="353" r="5.5" fill="#1F3A2A"/>
+<rect x="345" y="333.5" width="273.84000000000003" height="24.5" rx="4" fill="#F1E8D6"/>
+<text x="352" y="351" font-size="14.5" font-weight="700" fill="#1E2430" text-anchor="start" style="font-stretch:100%">You, only if your policy says so</text>
+<rect x="43" y="404" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="40" y="400" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="125.0" y="428.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">tests</text>
+<text x="125.0" y="447.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">writes failing tests</text>
+<path d="M214 431.0 H269" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="278" y="404" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="275" y="400" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="360.0" y="428.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">dev</text>
+<text x="360.0" y="447.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">makes them pass</text>
+<path d="M449 431.0 H504" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="513" y="404" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="510" y="400" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="595.0" y="428.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">review</text>
+<text x="595.0" y="447.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">checks it, fresh eyes</text>
+<path d="M595.0 468 V524 H125.0 V592" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="43" y="604" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="40" y="600" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="125.0" y="628.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">gatekeeper</text>
+<text x="125.0" y="647.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">applies your policy</text>
+<path d="M214 631.0 H269" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="278" y="604" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="275" y="600" width="170" height="62" rx="8" fill="#1E2430" stroke="#1E2430" stroke-width="1.5"/>
+<text x="360.0" y="628.0" font-size="17" font-weight="750" fill="#F2EEE6" text-anchor="middle" style="font-stretch:110%">You</text>
+<text x="360.0" y="647.0" font-size="13.5" font-weight="500" fill="#AEB6C6" text-anchor="middle" style="font-stretch:100%">ship it?</text>
+<path d="M449 631.0 H504" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#flow-arr)"/>
+<rect x="513" y="604" width="170" height="62" rx="8" fill="#C9A97A"/>
+<rect x="510" y="600" width="170" height="62" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="595.0" y="628.0" font-size="17" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">release</text>
+<text x="595.0" y="647.0" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">merges, tags, answers</text>
+<path d="M340.0 286 C340.0 316, 145.0 316, 145.0 290" fill="none" stroke="#3A2A1C" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#flow-arr)"/>
+<rect x="173.62" y="299" width="137.76" height="23" rx="4" fill="#F1E8D6"/>
+<text x="242.5" y="315" font-size="13" font-weight="600" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">changes requested</text>
+<path d="M575.0 466 C575.0 496, 380.0 496, 380.0 470" fill="none" stroke="#3A2A1C" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#flow-arr)"/>
+<rect x="408.62" y="479" width="137.76" height="23" rx="4" fill="#F1E8D6"/>
+<text x="477.5" y="495" font-size="13" font-weight="600" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">changes requested</text>
+</svg>

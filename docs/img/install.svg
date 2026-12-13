@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" aria-label="The install, in eight steps: you answer questions, merge the profile, approve the server, sign in, create the foreman and accept the bots; the skill does the rest" font-family="'Archivo Variable', Archivo, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>The install, in eight steps: you answer questions, merge the profile, approve the server, sign in, create the foreman and accept the bots; the skill does the rest</title>
+<defs><marker id="install-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#3A2A1C"/></marker><marker id="install-arr-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 1 L0 5 L10 9 z" fill="#3A2A1C"/></marker></defs>
+<rect width="720" height="300" rx="12" fill="#F1E8D6"/>
+<rect x="7" y="7" width="706" height="286" rx="8" fill="none" stroke="#CDBFA6" stroke-width="1.2"/>
+<line x1="90" y1="95" x2="630" y2="95" stroke="#3A2A1C" stroke-width="2.5"/>
+<path d="M630 95 C690 95, 690 225, 630 225" fill="none" stroke="#3A2A1C" stroke-width="1.6" marker-end="url(#install-arr)"/>
+<circle cx="92" cy="98" r="21" fill="#C9A97A"/>
+<circle cx="90" cy="95" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="90" y="101" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">1</text>
+<text x="90" y="142" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Questions</text>
+<text x="90" y="161" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you answer</text>
+<circle cx="272" cy="98" r="21" fill="#C9A97A"/>
+<circle cx="270" cy="95" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="270" y="101" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">2</text>
+<text x="270" y="142" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Profile</text>
+<text x="270" y="161" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you merge the PR</text>
+<circle cx="452" cy="98" r="21" fill="#C9A97A"/>
+<circle cx="450" cy="95" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="450" y="101" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">3</text>
+<text x="450" y="142" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Server</text>
+<text x="450" y="161" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you approve it</text>
+<circle cx="632" cy="98" r="21" fill="#C9A97A"/>
+<circle cx="630" cy="95" r="21" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="630" y="101" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">4</text>
+<text x="630" y="142" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Pairing</text>
+<text x="630" y="161" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">automatic</text>
+<line x1="90" y1="225" x2="630" y2="225" stroke="#3A2A1C" stroke-width="2.5"/>
+<circle cx="632" cy="228" r="21" fill="#C9A97A"/>
+<circle cx="630" cy="225" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="630" y="231" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">5</text>
+<text x="630" y="272" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Accounts</text>
+<text x="630" y="291" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you sign in</text>
+<circle cx="452" cy="228" r="21" fill="#C9A97A"/>
+<circle cx="450" cy="225" r="21" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="450" y="231" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">6</text>
+<text x="450" y="272" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">The kit</text>
+<text x="450" y="291" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">automatic</text>
+<circle cx="272" cy="228" r="21" fill="#C9A97A"/>
+<circle cx="270" cy="225" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="270" y="231" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">7</text>
+<text x="270" y="272" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">Foreman</text>
+<text x="270" y="291" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you create it</text>
+<circle cx="92" cy="228" r="21" fill="#C9A97A"/>
+<circle cx="90" cy="225" r="21" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="90" y="231" font-size="17" font-weight="800" fill="#1E2430" text-anchor="middle" style="font-stretch:120%">8</text>
+<text x="90" y="272" font-size="16.5" font-weight="750" fill="#1E2430" text-anchor="middle" style="font-stretch:110%">The squad</text>
+<text x="90" y="291" font-size="13.5" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">you accept 9 bots</text>
+<circle cx="235" cy="35" r="8" fill="#FFC95C" stroke="#3A2A1C" stroke-width="1.2"/>
+<text x="250" y="40" font-size="14" font-weight="600" fill="#1E2430" text-anchor="start" style="font-stretch:100%">you</text>
+<circle cx="320" cy="35" r="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.2"/>
+<text x="335" y="40" font-size="14" font-weight="600" fill="#1E2430" text-anchor="start" style="font-stretch:100%">the install-squad skill</text>
+</svg>

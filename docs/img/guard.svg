@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-label="Who writes what: the spec bot writes only specs, the tests bot only tests, the dev bot only code; no bot touches the protected paths" font-family="'Archivo Variable', Archivo, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Who writes what: the spec bot writes only specs, the tests bot only tests, the dev bot only code; no bot touches the protected paths</title>
+<defs><marker id="guard-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#3A2A1C"/></marker><marker id="guard-arr-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 1 L0 5 L10 9 z" fill="#3A2A1C"/></marker></defs>
+<rect width="720" height="360" rx="12" fill="#F1E8D6"/>
+<rect x="7" y="7" width="706" height="346" rx="8" fill="none" stroke="#CDBFA6" stroke-width="1.2"/>
+<text x="252.5" y="70" font-size="15.5" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">specs/</text>
+<text x="377.5" y="70" font-size="15.5" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">tests/</text>
+<text x="502.5" y="70" font-size="15.5" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">the code</text>
+<text x="627.5" y="70" font-size="15.5" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">.github/ .factory/</text>
+<line x1="40" y1="86" x2="690" y2="86" stroke="#1E2430" stroke-width="1.6"/>
+<rect x="43" y="104" width="130" height="48" rx="8" fill="#C9A97A"/>
+<rect x="40" y="100" width="130" height="48" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="105.0" y="130.0" font-size="17" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">spec</text>
+<circle cx="252.5" cy="124" r="15" fill="#3FB56A"/>
+<path d="M245.5 124 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="377.5" cy="124" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M371.5 118 l12 12 M383.5 118 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="502.5" cy="124" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M496.5 118 l12 12 M508.5 118 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="627.5" cy="124" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M621.5 118 l12 12 M633.5 118 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="43" y="168" width="130" height="48" rx="8" fill="#C9A97A"/>
+<rect x="40" y="164" width="130" height="48" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="105.0" y="194.0" font-size="17" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">tests</text>
+<circle cx="252.5" cy="188" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M246.5 182 l12 12 M258.5 182 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="377.5" cy="188" r="15" fill="#3FB56A"/>
+<path d="M370.5 188 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="502.5" cy="188" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M496.5 182 l12 12 M508.5 182 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="627.5" cy="188" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M621.5 182 l12 12 M633.5 182 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="43" y="232" width="130" height="48" rx="8" fill="#C9A97A"/>
+<rect x="40" y="228" width="130" height="48" rx="8" fill="#EBDDBF" stroke="#3A2A1C" stroke-width="1.5"/>
+<text x="105.0" y="258.0" font-size="17" font-weight="700" fill="#1E2430" text-anchor="middle" style="font-stretch:106%">dev</text>
+<circle cx="252.5" cy="252" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M246.5 246 l12 12 M258.5 246 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="377.5" cy="252" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M371.5 246 l12 12 M383.5 246 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="502.5" cy="252" r="15" fill="#3FB56A"/>
+<path d="M495.5 252 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="627.5" cy="252" r="15" fill="none" stroke="#E2362B" stroke-width="2"/>
+<path d="M621.5 246 l12 12 M633.5 246 l-12 12" stroke="#E2362B" stroke-width="2.6" stroke-linecap="round"/>
+<text x="360" y="312" font-size="14" font-weight="600" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">factory-guard fails any commit that crosses its lane.</text>
+<text x="360" y="332" font-size="14" font-weight="500" fill="#6B5B43" text-anchor="middle" style="font-stretch:100%">Your own commits are never blocked.</text>
+</svg>

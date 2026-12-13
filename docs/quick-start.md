@@ -38,6 +38,8 @@ All of these live in `.factory/project.yaml`; you can change them later
 
 The skill then goes through eight steps. Here is where it needs you:
 
+![The install, in eight steps: you answer questions, merge the profile, approve the server, sign in, create the foreman and accept the bots; the skill does the rest](img/install.svg)
+
 | Step | What you do |
 |---|---|
 | Your repo's profile | Read the `.factory/` files it drafted for your repo, then merge the PR it opens. |

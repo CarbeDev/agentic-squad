@@ -7,6 +7,8 @@ you own them from then on.
 After changing either one, merge the change, then ask the foreman: **sync**. It renders the
 bots' instructions again from the kit and your files, and updates the automations.
 
+![From your files to the squad: the foreman combines the kit with your .factory files and updates the bots, the labels, the automations and the policy](img/sync.svg)
+
 ## The project
 
 [`templates/.factory/project.yaml`](../templates/.factory/project.yaml) is the commented template.

@@ -4,7 +4,16 @@ A squad is ten Orca bots on one server, working on one GitHub repo. They never t
 other directly: they hand work over through **issue labels**. A topic's whole state is on
 GitHub, so you can follow it, and stop it, from there.
 
+## Where it runs
+
+![Where it runs: Orca on your computer, the squad on your server, linked by Tailscale; the server works on your GitHub repo with a token for that repo only](img/where.svg)
+
+You talk to the squad from Orca on your computer. The squad itself runs on your server, which
+only your tailnet can reach, and works on one GitHub repo with a token limited to that repo.
+
 ## The flow
+
+![The flow: feedback becomes a topic, a spec, tests, code and a release, with a stop for you before the work starts and before it ships](img/flow.svg)
 
 1. **Discovery** turns user feedback into topics, with evidence.
 2. **PO** writes an opportunity brief. **You** say Go or No-go.
@@ -48,6 +57,8 @@ on GitHub, quoting it, and the line moves again. You can also decide on GitHub b
 A bot may ask for you on top of the policy. It may never skip a rule.
 
 ## The guardrails
+
+![Who writes what: the spec bot writes only specs, the tests bot only tests, the dev bot only code; no bot touches the protected paths](img/guard.svg)
 
 - **Whoever writes never checks.** The spec and the code are each reviewed by another bot,
   starting from a fresh context so it is not swayed by how the work was done.

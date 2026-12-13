@@ -55,6 +55,9 @@ If not, draft it:
 2. Fill `templates/.factory/project.yaml` from what you found. Ask the user only what the code
    cannot tell: `owner` (how the bots address them), `language` (the language the bots write
    in), `timezone`, `bot_prefix` (see step 1), and a short `context` paragraph if the README is thin.
+   Ask in the same message, with its default, for `large_diff_lines`: the PR size (in lines,
+   generated files and lockfiles aside) above which the squad waits for them before release.
+   1000 by default; leave the field out if they keep the default.
 3. Copy `templates/.factory/policy.yaml` as is: tell the user it is theirs to edit.
 4. Add `templates/.github/workflows/factory-guard.yml` and the two issue templates
    (`templates/.github/ISSUE_TEMPLATE/`). If `support_label` is not `support`, update the

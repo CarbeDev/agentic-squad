@@ -92,6 +92,7 @@ templates/   what goes into your repo: .factory/, the factory-guard CI check, is
 examples/    la-douloureuse: the demo project the kit was built and tested on
 docs/        quick start, how it works, configuration, manual setup, troubleshooting
 site/        the website (Astro): the home page and these docs
+orca-board/  very experimental: an Orca panel showing the squad's topics, station by station
 tests/       the kit's own tests
 ```
 

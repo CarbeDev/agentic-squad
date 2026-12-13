@@ -15,6 +15,8 @@ from its first release.
   a `Factory-Role` trailer is held to the dev's lane.
 - Updates: ask the foreman to "update". `squad/update.sh` compares the installed kit with the
   latest version, and installs it after your Go, keeping the old one as a backup.
+- Very experimental: `orca-board/`, an Orca panel that shows the squad's topics station by
+  station, the bot on each one, and the topics waiting for you. Not part of the install.
 - Bot name prefixes, for several squads on one server (`bot_prefix`).
 - A configurable size above which a PR waits for a human (`large_diff_lines`, 1000 by default).
 - The website and docs, at https://agentic-squad.yoandev.co.

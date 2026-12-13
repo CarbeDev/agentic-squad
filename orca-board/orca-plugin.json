@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "squad-board",
+  "name": "Squad board (experimental)",
+  "version": "0.1.0",
+  "description": "Very experimental. A board of your agentic-squad topics, station by station, with those waiting for you first. Reads the repo with the GitHub CLI signed in on this computer; changes nothing.",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "squad-board",
+        "title": "Squad board",
+        "icon": "blocks",
+        "entry": "src/panel.html",
+        "ui": "html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

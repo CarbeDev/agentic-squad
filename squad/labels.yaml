@@ -1,0 +1,22 @@
+# The labels of the squad. Created on the repo by apply.sh (`gh label create --force`).
+labels:
+  # Inputs
+  - { name: "{{support_label}}",          color: "d73a4a", description: "User feedback" }
+  - { name: "{{support_label}}:triaged",  color: "f9d0c4", description: "Feedback handled by the discovery bot" }
+  # A topic's life cycle
+  - { name: "factory:intake",            color: "c5def5", description: "New topic to qualify (PO)" }
+  - { name: "factory:ready-for-spec",    color: "bfd4f2", description: "Go given, spec to write" }
+  - { name: "factory:spec-review",       color: "bfd4f2", description: "Spec to review" }
+  - { name: "factory:spec-changes",      color: "fbca04", description: "Spec to fix after review" }
+  - { name: "factory:gate",              color: "5319e7", description: "Checkpoint: the gatekeeper applies the policy" }
+  - { name: "factory:ready-for-tests",   color: "0e8a16", description: "Acceptance tests to write" }
+  - { name: "factory:ready-for-dev",     color: "0e8a16", description: "Code to write (tests are frozen)" }
+  - { name: "factory:in-review",         color: "1d76db", description: "Code review in progress" }
+  - { name: "factory:ready-to-release",  color: "006b75", description: "Ready to merge, tag and publish" }
+  - { name: "factory:released",          color: "0e8a16", description: "Shipped" }
+  # Human in the loop
+  - { name: "factory:needs-human",       color: "b60205", description: "A human must decide (see the last comment)" }
+  - { name: "human:go",                  color: "0e8a16", description: "Human decision: go on" }
+  - { name: "human:no-go",               color: "b60205", description: "Human decision: stop" }
+  # Technical
+  - { name: "factory:in-progress",       color: "ededed", description: "Lock: a bot is working on this topic" }

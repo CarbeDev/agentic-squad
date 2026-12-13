@@ -1,0 +1,57 @@
+# factory-guard: every squad role stays in its lane.
+# Squad commits carry a `Factory-Role: spec|tests|dev` trailer.
+#   spec  → only the specs folder
+#   tests → only the tests folder
+#   dev   → anything except the specs and tests folders and the protected paths
+# Folders come from .factory/project.yaml (paths.specs, paths.tests, paths.protected).
+name: factory-guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check each squad commit stays in its role's lane
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Read the lanes from the base branch: a PR cannot widen its own lane.
+          git show "$BASE:.factory/project.yaml" > /tmp/project.yaml
+          specs=$(yq '.paths.specs // "specs/"' /tmp/project.yaml)
+          tests=$(yq '.paths.tests // "tests/"' /tmp/project.yaml)
+          protected=$(yq '(.paths.protected // [".github/", ".factory/"]) | join("|")' /tmp/project.yaml)
+          esc() { printf '%s' "$1" | sed 's/[.[\*^$()+?{}]/\\&/g'; }
+          s=$(esc "$specs"); t=$(esc "$tests"); p=$(esc "$protected"); p=${p//\\|/|}
+          echo "Lanes: specs=$specs tests=$tests protected=$protected"
+
+          status=0
+          for sha in $(git rev-list --reverse "$BASE..$HEAD"); do
+            role=$(git log -1 --format='%(trailers:key=Factory-Role,valueonly)' "$sha" | head -n1 | tr -d '[:space:]')
+            [ -z "$role" ] && continue
+            subject=$(git log -1 --format='%s' "$sha")
+            files=$(git diff-tree --no-commit-id --name-only -r "$sha")
+            case "$role" in
+              spec)  bad=$(echo "$files" | grep -Ev "^$s" || true) ;;
+              tests) bad=$(echo "$files" | grep -Ev "^$t" || true) ;;
+              dev)   bad=$(echo "$files" | grep -E "^($s|$t|$p)" || true) ;;
+              *)     echo "::warning::Unknown role '$role' on ${sha:0:7}"; bad="" ;;
+            esac
+            if [ -n "$bad" ]; then
+              echo "::error::Commit ${sha:0:7} ($role) \"$subject\" leaves its lane:"
+              echo "$bad" | sed 's/^/  - /'
+              status=1
+            else
+              echo "✅ ${sha:0:7} ($role) \"$subject\""
+            fi
+          done
+          exit $status

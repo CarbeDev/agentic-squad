@@ -1,0 +1,40 @@
+# The profile used for the demo: La Douloureuse, a bill splitter (static Astro app).
+repo: yoanbernabeu/la-douloureuse
+product: La Douloureuse
+context: |
+  La Douloureuse splits a restaurant bill between friends. A static Astro site with no
+  backend: everything runs in the browser and bills are saved in localStorage. Amounts are
+  integer cents in src/lib (pure logic); the UI only formats them. Users are French.
+
+owner: Yoan
+language: French
+timezone: Europe/Paris
+
+agent: claude
+model: claude-opus-5-5
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+
+commands:
+  install: pnpm install --frozen-lockfile
+  check: pnpm check
+  test: pnpm test
+  build: pnpm build
+
+test_framework: Vitest
+toolchain:
+  node: 24
+
+release:
+  branch: main
+  merge: rebase
+  deploy: |
+    Pushing a vX.Y.Z tag runs the deploy workflow, which publishes the site on GitHub Pages.
+  url: https://yoanbernabeu.github.io/la-douloureuse/
+
+support_label: support

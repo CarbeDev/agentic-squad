@@ -1,0 +1,90 @@
+# The squad's automations, created by the foreman with `orca-ide automations create`.
+# No Orca account needed: every bot runs on a schedule, and its precheck (a free `gh` call,
+# no agent involved) only wakes it up when there is work. Precheck exits 0 → the run happens;
+# anything else → the run is skipped.
+
+defaults:
+  runs_in: new                 # a fresh conversation per run (clean context)
+  model: "{{model}}"
+  timezone: "{{timezone}}"
+
+automations:
+  - bot: discovery
+    name: "Triage feedback"
+    trigger: "*/10 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:{{support_label}} -label:{{support_label}}:triaged" --json number -q '.[0].number' | grep -q .
+    prompt: "Feedback issues are waiting to be triaged. Apply your SOUL.md: group them, check the code, open opportunities."
+
+  - bot: po
+    name: "Qualify new topics"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:intake -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A topic is waiting in factory:intake. Apply your SOUL.md to the oldest one."
+
+  - bot: spec
+    name: "Write or fix specs"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:ready-for-spec,factory:spec-changes -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A spec is to write (factory:ready-for-spec) or to fix (factory:spec-changes). Apply your SOUL.md to the oldest one."
+
+  - bot: spec-review
+    name: "Review specs"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:spec-review -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A spec is waiting for review (factory:spec-review). Apply your SOUL.md, in a fresh context."
+
+  - bot: gatekeeper
+    name: "Checkpoints"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:gate -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A topic is at a checkpoint (factory:gate). Apply the policy as your SOUL.md says."
+
+  - bot: gatekeeper
+    name: "Relay human decisions"
+    trigger: "*/2 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open --label factory:needs-human --json labels
+      -q '[.[] | select(any(.labels[]; .name == "human:go" or .name == "human:no-go"))] | length' | grep -qv '^0$'
+    prompt: "A human decided (human:go or human:no-go) on a factory:needs-human topic. Relay the decision as your SOUL.md says."
+
+  - bot: tests
+    name: "Write acceptance tests"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:ready-for-tests -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "Acceptance tests are to write (factory:ready-for-tests). Apply your SOUL.md: the Red phase is mandatory."
+
+  - bot: dev
+    name: "Implement"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:ready-for-dev -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "Code is to write (factory:ready-for-dev). Apply your SOUL.md: never touch the tests or the spec."
+
+  - bot: review
+    name: "Code review"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:in-review -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A PR is waiting for review (factory:in-review). Apply your SOUL.md, in a fresh context."
+
+  - bot: release
+    name: "Ship"
+    trigger: "*/3 * * * *"
+    precheck: >-
+      gh issue list -R {{repo}} --state open
+      --search "label:factory:ready-to-release -label:factory:in-progress" --json number -q '.[0].number' | grep -q .
+    prompt: "A topic is ready to ship (factory:ready-to-release, after human:go). Apply your SOUL.md."

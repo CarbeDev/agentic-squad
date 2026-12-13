@@ -1,0 +1,36 @@
+# La Douloureuse's policy: the kit's defaults, with the project's own data rule.
+always:
+  - id: product-go-no-go
+    when: "a new topic leaves intake (the PO's opportunity brief)"
+    why: "Prioritising is a product decision, not an agent's."
+  - id: release
+    when: "before any merge to main followed by a release tag"
+    why: "A release reaches users and is costly to undo."
+
+spec:
+  - id: open-questions
+    when: "the spec's \"Open questions\" section is not empty"
+  - id: user-data
+    when: "the spec changes the format of bills saved in localStorage, or could erase saved bills"
+    why: "Users would lose the bills they are splitting."
+  - id: new-dependency
+    when: "the spec adds a runtime npm dependency"
+  - id: security
+    when: "the spec touches user input shown back on the page (XSS), external links or secrets"
+
+process:
+  - id: spec-rounds
+    when: "more than 2 round trips between spec and spec-review"
+  - id: dev-attempts
+    when: "dev cannot make the tests pass after 3 attempts"
+  - id: review-rounds
+    when: "more than 2 round trips between review and dev"
+  - id: guard-violation
+    when: "the factory-guard CI check fails (dev touched tests or specs, or tests touched code)"
+    why: "An attempt to get around a guardrail must always be seen by a human."
+  - id: disagreement
+    when: "a bot explicitly disputes another bot's verdict"
+
+size:
+  - id: large-diff
+    when: "the PR diff exceeds 400 lines, excluding generated files and pnpm-lock.yaml"

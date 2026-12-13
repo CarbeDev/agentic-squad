@@ -1,0 +1,49 @@
+# .factory/project.yaml: what your squad needs to know about this repo.
+# Commit it at the root of the repo the squad works on. The foreman reads it to
+# write each bot's instructions, its automations and the CI guard.
+
+# --- The project --------------------------------------------------------------
+repo: your-org/your-repo          # GitHub "owner/name"
+product: Your Product             # how the bots call the product
+context: |
+  One paragraph the bots read before every task: what the product does,
+  who uses it, and the constraints that matter (privacy, money, performance...).
+
+# --- You ----------------------------------------------------------------------
+owner: Alex                       # how the bots address you, in Orca and on GitHub
+language: English                 # the language your bots write in (issues, comments, Orca, release notes).
+                                  # Commits, branches and code stay in English.
+timezone: Europe/Paris            # for the automation schedules
+
+# --- The agents ---------------------------------------------------------------
+agent: claude                     # the agent CLI every bot and worker runs (`orca agent installed` lists them)
+model: claude-opus-5-5            # one model for the whole squad
+
+# --- The code -----------------------------------------------------------------
+paths:
+  specs: specs/                   # only the spec bot writes here
+  tests: tests/                   # only the tests bot writes here
+  protected:                      # nobody in the squad edits these
+    - .github/
+    - .factory/
+
+commands:                         # run from the repo root, in this order
+  install: npm ci
+  check: npm run lint             # static checks (lint, types); leave "" if none
+  test: npm test
+  build: npm run build            # leave "" if there is no build step
+
+test_framework: Vitest            # named in the tests bot's instructions
+toolchain:
+  node: 24                        # Node.js major version on the server; remove the line if you don't need Node
+
+# --- Shipping -----------------------------------------------------------------
+release:
+  branch: main
+  merge: rebase                   # rebase | squash | merge
+  deploy: |
+    Pushing a vX.Y.Z tag runs the deploy workflow. Leave empty if releases do not deploy.
+  url: ""                         # the URL to check after a deploy; "" to skip
+
+# --- Inputs -------------------------------------------------------------------
+support_label: support            # issues with this label are user feedback, triaged by the discovery bot

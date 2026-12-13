@@ -37,7 +37,7 @@ process:
 
 size:
   - id: large-diff
-    when: "the PR diff exceeds 400 lines, excluding generated files and lockfiles"
+    when: "the PR diff exceeds {{large_diff_lines}} lines, excluding generated files and lockfiles"
 
 # Where the human decides: in Orca (the escalating bot's "Needs you"). The bot then relays the
 # decision on GitHub with a comment quoting the answer. Or directly on GitHub, by adding

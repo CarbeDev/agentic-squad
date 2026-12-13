@@ -33,4 +33,4 @@ process:
 
 size:
   - id: large-diff
-    when: "the PR diff exceeds 400 lines, excluding generated files and pnpm-lock.yaml"
+    when: "the PR diff exceeds {{large_diff_lines}} lines, excluding generated files and pnpm-lock.yaml"

@@ -44,6 +44,15 @@ check "foreman skips itself by its prefixed name" "grep -q 'except \`ld-foreman\
 sed -i.bak 's/^bot_prefix: ld/bot_prefix: \"Bad Prefix\"/' "$TMP/pre/.factory/project.yaml"
 check "rejects an invalid prefix" "! python3 '$KIT/squad/render.py' --project '$TMP/pre' --out '$TMP/outq'"
 
+echo "Large diff threshold"
+check "default threshold is 1000" "grep -q 'exceeds 1000 lines' '$TMP/out2/policy.yaml'"
+mkdir -p "$TMP/thr"; cp -R "$KIT/examples/la-douloureuse/.factory" "$TMP/thr/"
+printf 'large_diff_lines: 1500\n' >> "$TMP/thr/.factory/project.yaml"
+check "custom threshold reaches the policy" "python3 '$KIT/squad/render.py' --project '$TMP/thr' --out '$TMP/outt' && grep -q 'exceeds 1500 lines' '$TMP/outt/policy.yaml'"
+check "no placeholder left in the policy" "! grep -q '{{' '$TMP/outt/policy.yaml'"
+sed -i.bak 's/^large_diff_lines: 1500/large_diff_lines: lots/' "$TMP/thr/.factory/project.yaml"
+check "rejects a non-number threshold" "! python3 '$KIT/squad/render.py' --project '$TMP/thr' --out '$TMP/outu'"
+
 echo "Render refuses a broken profile"
 mkdir -p "$TMP/bad/.factory"
 printf 'repo: not-a-repo\nproduct: X\nowner: A\nlanguage: English\nagent: claude\nmodel: m\ncommands: {test: t}\n' > "$TMP/bad/.factory/project.yaml"

@@ -42,6 +42,9 @@ def load_project(path):
     prefix = str(data.get("bot_prefix") or "")
     if prefix and not PREFIX.fullmatch(prefix):
         fail(f"{path}: bot_prefix must be lowercase letters, digits and dashes, got {prefix!r}")
+    lines = data.get("large_diff_lines", 1000)
+    if isinstance(lines, bool) or not isinstance(lines, int) or lines < 1:
+        fail(f"{path}: large_diff_lines must be a positive whole number, got {lines!r}")
     return data
 
 
@@ -86,6 +89,7 @@ def variables(p, clone, squad_home, kit):
         "kit": kit,
         "bot_prefix": p.get("bot_prefix") or "",
         "foreman": bot_name(p, "foreman"),
+        "large_diff_lines": p.get("large_diff_lines", 1000),
     }
 
 
@@ -143,8 +147,9 @@ def main():
     policy = a.project / ".factory" / "policy.yaml"
     if not policy.exists():
         policy = here.parent / "templates" / ".factory" / "policy.yaml"
-    yaml.safe_load(policy.read_text())
-    shutil.copyfile(policy, out / "policy.yaml")
+    policy_text = fill(policy.read_text(), v, "policy.yaml")
+    yaml.safe_load(policy_text)  # must still parse once filled
+    (out / "policy.yaml").write_text(policy_text)
     shutil.copyfile(project_file, out / "project.yaml")
 
     print(f"Rendered {len(roles)} bots for {p['repo']} into {out} (bots write in {p['language']}, model {p['model']}, foreman: {v['foreman']}).")

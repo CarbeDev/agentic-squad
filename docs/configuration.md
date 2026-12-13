@@ -20,6 +20,7 @@ bots' instructions again from the kit and your files, and updates the automation
 | `language` | The language your bots write in: issues, comments, release notes, and their messages in Orca. Commits, branches and code stay in English. |
 | `timezone` | For the automation schedules. |
 | `bot_prefix` | Optional. Several squads on one server? With `shop`, the bots are `shop-foreman`, `shop-po`, `shop-dev`… |
+| `large_diff_lines` | Optional, 1000 by default. A PR whose diff is bigger than this, generated files and lockfiles aside, waits for your decision before release. |
 | `agent`, `model` | The agent CLI and the model every bot and worker runs. |
 | `paths.specs`, `paths.tests` | Where specs and tests live. Each has one owner: only the spec bot writes specs, only the tests bot writes tests. |
 | `paths.protected` | Paths no bot ever edits. The CI workflows and `.factory/` itself are protected by default. |
@@ -39,6 +40,9 @@ grouped by when they are checked:
 - `spec`: checked on the approved spec, before any test is written.
 - `process`: loops and guardrails, checked at every checkpoint.
 - `size`: checked on the PR before release.
+
+A rule can use any field of `project.yaml` as a placeholder: the default `large-diff` rule reads
+`the PR diff exceeds {{large_diff_lines}} lines`, so you change the threshold in `project.yaml`.
 
 Add the rules your project needs, in your own words: "the spec changes the payment flow",
 "the PR touches the database schema". Remove the ones you don't want. The gatekeeper applies

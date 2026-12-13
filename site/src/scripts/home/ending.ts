@@ -52,25 +52,24 @@ export function ending(reduce: boolean) {
     // the camera tilts down past the box onto the bench, where the instruction sheet lies
     .to('.kit-copy', { opacity: 0, y: -30, duration: 0.6 }, 2.6)
     .to('.box-frame', { yPercent: -75, scale: 1.3, duration: 1.4, ease: 'power1.inOut' }, 2.7)
-    .to('.sheet-frame', { opacity: 1, scale: 1, yPercent: -50, duration: 1.4, ease: 'power1.inOut' }, 2.7);
+    .to('.box-frame', { opacity: 0, duration: 0.6, ease: 'power1.in' }, 2.9)
+    // then the sheet is laid down on the bench
+    .to('.sheet-frame', { opacity: 1, scale: 1, yPercent: -50, duration: 1.1, ease: 'power2.out' }, 3.4);
   const steps = $$('.sheet-steps li');
   if (matchMedia('(max-aspect-ratio: 1/1)').matches) {
     // portrait: one panel fits the screen, so the camera slides from panel to panel
-    const PANELS = [20.7, 50.1, 79.3]; // centre of each printed panel, in % of the sheet
+    const PANELS = [16.4, 49.6, 81.3]; // centre of each printed panel, in % of the sheet
     gsap.set('.sheet-frame', { xPercent: -PANELS[0] });
     steps.forEach((li, i) => {
-      const at = 4.0 + i * 1.3;
+      const at = 4.5 + i * 1.3;
       if (i > 0) tl.to('.sheet-frame', { xPercent: -PANELS[i], duration: 0.8, ease: 'power1.inOut' }, at - 0.8);
       tl.to(li, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, at);
     });
-    // last, the sheet slides up to make room for the way in
-    tl.to('.sheet-frame', { yPercent: -62, duration: 0.8, ease: 'power1.inOut' }, 4.0 + 2 * 1.3 + 0.6)
-      .to('.kit-cta', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, '>-0.3')
+    tl.to('.kit-cta', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 4.5 + 2 * 1.3 + 0.6)
       .to({}, { duration: 0.8 });
   } else {
-    // the three steps, read in order; then the sheet slides up to make room for the way in
-    tl.to(steps, { opacity: 1, y: 0, duration: 0.45, stagger: 0.4, ease: 'power2.out' }, 4.0)
-      .to('.sheet-frame', { yPercent: -57, duration: 0.8, ease: 'power1.inOut' }, 5.4)
+    // the three steps, read in order, then the way in
+    tl.to(steps, { opacity: 1, y: 0, duration: 0.45, stagger: 0.4, ease: 'power2.out' }, 4.5)
       .to('.kit-cta', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 5.9)
       .to({}, { duration: 0.8 });
   }

@@ -91,7 +91,7 @@ const base = import.meta.env.BASE_URL;
 
   <!-- 5. The kit: a model-kit box on a workbench, its instruction sheet -->
   <section class="scene" id="kit" aria-labelledby="kit-title">
-    <div class="stage" id="kit-stage">
+    <div class="stage" id="kit-stage" style={`--bench: url(${base}img/end/bench.webp)`}>
       <div class="frame kit-frame box-frame">
         <img class="layer" data-k="box" src={`${base}img/end/box.webp`} alt="A cardboard model-kit box on a workbench, a paper factory on its lid">
         <img class="layer" data-k="open" src={`${base}img/end/box-open.webp`} alt="">
@@ -100,18 +100,18 @@ const base = import.meta.env.BASE_URL;
         <h2 class="display" id="kit-title">Now build your own.</h2>
         <p>agentic-squad is a kit. Open source, on your own server: Orca runs the squad, Claude Code does the work, Tailscale keeps it private, and GitHub keeps the record.</p>
       </div>
-      <div class="frame kit-frame sheet-frame">
-        <img class="layer" src={`${base}img/end/sheet.webp`} alt="An unfolded instruction sheet in three panels">
+      <div class="sheet-frame">
+        <img class="layer" src={`${base}img/end/sheet-paper.webp`} alt="An unfolded instruction sheet in three panels">
         <ol class="sheet-steps">
-          <li style="--x: 8.2%; --w: 25.1%">
+          <li style="--x: 2.55%; --w: 27.8%">
             <h3><span>1</span> Rent a small server</h3>
             <p>Any Ubuntu VPS with 4&nbsp;GB of memory.</p>
           </li>
-          <li style="--x: 37.3%; --w: 25.6%">
+          <li style="--x: 34.8%; --w: 28.35%">
             <h3><span>2</span> Let Orca build the factory</h3>
             <p>Ask Orca for the install. You only sign in.</p>
           </li>
-          <li style="--x: 66.9%; --w: 19%">
+          <li style="--x: 67.6%; --w: 21.05%">
             <h3><span>3</span> Connect your repo</h3>
             <p>Describe your stack in one file.</p>
           </li>

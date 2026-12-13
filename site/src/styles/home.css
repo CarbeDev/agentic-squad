@@ -127,10 +127,21 @@
 
 /* ---------- the kit ---------- */
 #kit { height: 560vh; margin-top: -100vh; z-index: 3; }
-#kit .stage { background: #24180F; }
+/* the workbench: the box stands on it, the sheet lies on it */
+#kit .stage {
+  background: var(--bench) center / cover, #8A6440;
+  --sw: min(94vw, (100svh - 11rem) * 3200 / 1655);   /* the sheet's width */
+}
 .box-frame { left: 50%; transform: none; } /* centred by GSAP (xPercent/yPercent) */
-/* the sheet is shown whole (contain), so the HTML text sits on its printed panels */
-.sheet-frame { z-index: 11; left: 50%; transform: none; }
+/* the sheet, cut out of its background, is always shown whole and lies on the bench;
+   the HTML text sits on its printed panels, room is left under it for the way in */
+.sheet-frame {
+  position: absolute; z-index: 11; left: 50%; top: calc(50% - 3.5rem);
+  width: var(--sw);
+  aspect-ratio: 3200 / 1655;
+  filter: drop-shadow(10px 18px 22px rgba(40, 24, 10, .38));
+}
+.sheet-frame .layer { object-fit: fill; }
 .kit-copy {
   position: absolute; z-index: 10;
   right: clamp(1.25rem, 4vw, 4rem); top: 50%; transform: translateY(-50%);
@@ -139,7 +150,7 @@
 .kit-copy h2 { font-size: clamp(2.2rem, 0.8rem + 3.4vw, 4.6rem); }
 .kit-copy p { margin-top: 1rem; color: #3D3426; }
 .sheet-steps { list-style: none; padding: 0; margin: 0; position: absolute; inset: 0; }
-.sheet-steps li { position: absolute; left: calc(var(--x) + 1.8%); width: calc(var(--w) - 3.6%); top: 19.5%; bottom: 19%; }
+.sheet-steps li { position: absolute; left: calc(var(--x) + 2%); width: calc(var(--w) - 4%); top: 10.5%; bottom: 15.8%; }
 .sheet-steps h3 {
   font-variation-settings: "wdth" 112; font-weight: 750;
   font-size: clamp(.95rem, .55rem + .9vw, 1.6rem); line-height: 1.15; color: #2A2620;
@@ -155,12 +166,13 @@
 
 /* the way out of the last scene, under the instruction sheet */
 .kit-cta {
-  position: absolute; z-index: 12; left: 0; right: 0; bottom: 0;
-  padding: 14svh var(--gutter) 6svh;
+  position: absolute; z-index: 12; left: 0; right: 0;
+  top: calc(50% - 3.5rem + var(--sw) * 1655 / 6400 + 2rem);   /* just under the sheet */
+  padding: 0 var(--gutter);
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 2rem;
-  /* the bench falls into shadow at the bottom of the frame: the way in sits in it */
-  background: linear-gradient(rgba(36, 24, 15, 0), rgba(36, 24, 15, .88) 55%, #24180F);
 }
+.kit-cta .btn-quiet { color: var(--ink); text-decoration-color: rgba(30, 36, 48, .45); }
+.kit-cta .btn-quiet:hover { text-decoration-color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
   #factory, #human, #dawn, #kit { height: auto; margin-top: 0; }
@@ -177,6 +189,7 @@
     padding: 1.25rem 1.4rem; border-radius: 6px;
     background: rgba(242, 238, 230, .9);
   }
+  #kit .stage { --sw: min(300vw, (100svh - 11rem) * 3200 / 1655); }
   .sheet-steps h3 { font-size: 1.05rem; }
   .sheet-steps p { font-size: 1rem; }
 }

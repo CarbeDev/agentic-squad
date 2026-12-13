@@ -19,9 +19,7 @@ body.docs { background: var(--night-deep); color: var(--dawn); }
 }
 .doc-hero-ground {
   bottom: 0; height: 55%;
-  background:
-    linear-gradient(rgba(28, 34, 48, 0) 40%, var(--night-deep)),
-    var(--ground) center bottom / max(100%, 80rem) auto no-repeat;
+  background: linear-gradient(rgba(28, 34, 48, 0), var(--night-deep) 85%);
 }
 .doc-title {
   position: relative; z-index: 1; width: 100%; max-width: 78rem; margin: 0 auto;

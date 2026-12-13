@@ -23,7 +23,7 @@ const img = (f: string) => `url(${base}img/${f})`;
 <Base title={`${title} · agentic-squad docs`} description={`agentic-squad docs: ${title}.`} bodyClass="docs">
   <Nav current="docs" />
 
-  <header class="doc-hero" style={`--sky: ${img('hero-0.webp')}; --hills: ${img('hero-1.webp')}; --ground: ${img('hero-4.webp')}`}>
+  <header class="doc-hero" style={`--sky: ${img('hero-0.webp')}; --hills: ${img('hero-1.webp')}`}>
     <div class="doc-hero-hills" aria-hidden="true"></div>
     <h1 class="doc-title display"><span class="doc-num">{index + 1}</span>{title}</h1>
     <div class="doc-hero-ground" aria-hidden="true"></div>

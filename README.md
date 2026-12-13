@@ -15,6 +15,8 @@ ships it. When a decision is yours, the line stops and asks you, in Orca.
 - **Humans at the right moments.** Your `.factory/policy.yaml` says when a human must decide:
   going ahead with a topic, a risky spec, a release. Everything else flows.
 
+Website and docs: https://agentic-squad.yoandev.co
+
 ## How it works
 
 Ten bots, one label each. A bot wakes up when an issue carries its label, does its part, and
@@ -102,10 +104,12 @@ tests/       the kit's own tests
 
 ```sh
 uv run --no-project --with pyyaml bash tests/test.sh   # the kit's tests
-cd site && pnpm install && pnpm dev                    # the website, on http://localhost:4321/agentic-squad/
+cd site && pnpm install && pnpm dev                    # the website, on http://localhost:4321/
 ```
 
 The website reads its docs straight from `docs/`: edit the Markdown there, GitHub and the site both show it.
+The diagrams are drawn by `docs/img/diagrams.py` and the share images by `site/scripts/og.py`:
+run them again after changing a diagram, adding a doc or renaming one.
 
 ## License
 

@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Search from '../components/Search.astro';
+const base = import.meta.env.BASE_URL;
+---
+<Base title="Page not found | agentic-squad" description="This page does not exist." noindex>
+  <Nav />
+  <main class="lost" style={`--sky: url(${base}img/hero-0.webp); --hills: url(${base}img/hero-1.webp)`}>
+    <div>
+      <h1 class="display">The line stops here.</h1>
+      <p>This page does not exist, or it moved. Try the docs, or search them.</p>
+      <p class="lost-links"><a class="btn-primary" href={`${base}docs/quick-start/`}>Get started</a> <a class="btn-quiet" href={base}>Back to the home page</a></p>
+    </div>
+  </main>
+  <Search />
+</Base>
+<style>
+  .lost {
+    min-height: 100svh; display: grid; align-items: center; padding: 6rem var(--gutter);
+    background: var(--hills) center 30% / max(100%, 80rem) auto no-repeat, var(--sky) center / cover, var(--night-deep);
+  }
+  .lost h1 { font-size: clamp(2.6rem, 1.2rem + 5vw, 5.5rem); max-width: 14ch; }
+  .lost p { margin-top: 1.2rem; max-width: 34rem; color: #D9DEE8; }
+  .lost-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; margin-top: 2rem !important; }
+</style>

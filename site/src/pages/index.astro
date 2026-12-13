@@ -1,15 +1,29 @@
 ---
 import Base from '../layouts/Base.astro';
 import '../styles/home.css';
-import { REPO_URL } from '../data/site.mjs';
+import { REPO_URL, SITE_NAME, TAGLINE, DESCRIPTION, SUMMARY, AUTHOR } from '../data/site.mjs';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Search from '../components/Search.astro';
 const base = import.meta.env.BASE_URL;
+const home = new URL(base, Astro.site).href;
+const author = { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.url };
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: home, description: DESCRIPTION,
+    inLanguage: 'en', author },
+  { '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: SITE_NAME, description: DESCRIPTION,
+    url: home, codeRepository: REPO_URL, license: 'https://opensource.org/licenses/MIT',
+    programmingLanguage: ['Shell', 'Python'], author,
+    image: new URL(`${base}og/home.jpg`, Astro.site).href,
+    keywords: 'AI agents, software factory, Orca, Claude Code, Tailscale, GitHub, agentic development, human in the loop' },
+];
 ---
 <Base
-  title="agentic-squad — a software factory that knows when to stop"
-  description="An open source kit that turns your GitHub repo into a night shift of AI agents, with a human at the right moments. Built on Orca, Claude Code and Tailscale.">
+  title={`${SITE_NAME}: ${TAGLINE.toLowerCase()}`}
+  description={SUMMARY}
+  image="og/home.jpg"
+  imageAlt="A paper-cut cardboard factory at night: agentic-squad, a software factory that knows when to stop"
+  jsonLd={jsonLd}>
   <Nav />
 
   <main id="top">

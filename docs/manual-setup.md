@@ -1,7 +1,8 @@
 # Manual setup
 
 Every step the `install-squad` skill runs, in order, for those who prefer to do it by hand.
-🤖 = a command · ✋ = you, in a browser or in Orca.
+
+In the tables, 🤖 is a command to run and ✋ is you, in a browser or in Orca.
 
 Placeholders: `<host>` your server (`root@1.2.3.4`), `<port>` its SSH port, `<name>` the server's
 name in Orca and Tailscale (`agentic-squad`), `<repo>` your repo (`owner/name`), `<repo-name>` its name.

@@ -6,7 +6,7 @@ const { current = 'home' } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 <header class="nav">
-  <a class="nav-pill nav-brand" href={base}>agentic-squad</a>
+  <a class="nav-pill nav-brand" href={base}><img src={`${base}logo.webp`} alt="" width="28" height="28"> agentic-squad</a>
   <nav class="nav-pill nav-links" aria-label="Site">
     <a class="nav-docs" href={`${base}docs/quick-start/`} aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>
     <a class="nav-gh" href={REPO_URL}>GitHub</a>
@@ -33,10 +33,11 @@ const base = import.meta.env.BASE_URL;
     box-shadow: inset 0 0 0 1px rgba(242, 238, 230, .1), 0 10px 30px rgba(10, 12, 20, .25);
   }
   .nav-brand {
-    padding: .5rem 1.15rem;
+    gap: .55rem; padding: .3rem 1.1rem .3rem .35rem;
     color: var(--dawn); text-decoration: none; white-space: nowrap;
     font-variation-settings: "wdth" 125; font-weight: 750; font-size: 1rem;
   }
+  .nav-brand img { width: 28px; height: 28px; display: block; }
   .nav-links a, .nav-search {
     color: #D9DEE8; text-decoration: none; font: inherit; font-size: .95rem; font-weight: 600;
     font-variation-settings: "wdth" 108;
@@ -55,7 +56,7 @@ const base = import.meta.env.BASE_URL;
   .nav-links .nav-cta:hover { background: #FFD883; color: var(--ink); }
   @media (max-width: 44rem) {
     .nav { top: .6rem; left: .75rem; right: .75rem; }
-    .nav-brand { padding: .5rem .9rem; font-size: .9rem; }
+    .nav-brand { padding: .3rem .85rem .3rem .35rem; font-size: .9rem; }
     .nav-search span, .nav-search kbd, .nav-links .nav-gh { display: none; }
     .nav-links a, .nav-search { white-space: nowrap; }
   }

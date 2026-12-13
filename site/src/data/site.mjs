@@ -24,5 +24,6 @@ export const DOCS = [
     .map((bot) => ({ slug: `bots/${bot}`, title: bot, group: 'Squad', parent: 'squad', bot })),
   { slug: 'configuration', title: 'Configuration', group: 'Use' },
   { slug: 'manual-setup', title: 'Manual setup', group: 'Use' },
+  { slug: 'squad-board', title: 'Squad board', group: 'Use' },
   { slug: 'troubleshooting', title: 'Troubleshooting', group: 'Use' },
 ];

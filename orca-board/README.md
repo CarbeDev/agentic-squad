@@ -25,13 +25,16 @@ never changes a label, a comment or an issue.
 The worker runs on your computer, not on the squad's server: it does not use the bots' token.
 `gh` must be installed and signed in (`gh auth login`) with an account that can see the repo.
 
-## Try it
+## Install it
+
+See [the docs page](../docs/squad-board.md#install-it). In short, from your clone of the kit:
 
 ```sh
-orca plugin dev load ./orca-board     # prints the access it asks for, and the --approve command
+orca plugin install "$PWD/orca-board"    # prints the access it asks for, and the --approve command
 ```
 
-Approve it, open **Squad board** in Orca's right sidebar and type the repo (`owner/name`).
+To work on it, load the folder instead: `orca plugin dev load ./orca-board`. Orca reloads it on
+each save.
 
 ## Develop
 

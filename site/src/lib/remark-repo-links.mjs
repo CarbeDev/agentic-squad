@@ -1,7 +1,8 @@
 // The docs live in the repo's docs/ folder (the bots' pages in docs/bots/) and link to the kit's
 // files with relative paths, which GitHub resolves. On the site, a link to another doc becomes a
-// docs page, a bot's avatar is served by the site, a link to any other file of the repo points to
-// it on GitHub, and a diagram (docs/img/*.svg) is inlined so it uses the site's font.
+// docs page, a bot's avatar and a picture (docs/img/*.webp) are served by the site, a link to
+// any other file of the repo points to it on GitHub, and a diagram (docs/img/*.svg) is inlined so
+// it uses the site's font.
 // Links written in HTML (the squad's table) get the same treatment.
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
@@ -27,6 +28,8 @@ export function relativeLinksToGitHub({ repoUrl, branch = 'main', base = '/' }) 
       if (doc) return `${site}docs/${doc[1]}/${anchor}`;
       const avatar = rel.match(/^squad\/bots\/([\w-]+)\/avatar\.png$/);
       if (avatar) return `${site}img/avatars/${avatar[1]}.png`;
+      const picture = rel.match(/^docs\/img\/([\w-]+)\.webp$/);
+      if (picture) return `${site}img/docs/${picture[1]}.webp`;
       const last = rel.split('/').pop() ?? '';
       const kind = p.endsWith('/') || !last.includes('.') ? 'tree' : 'blob';
       return `${repoUrl}/${kind}/${branch}/${rel}${anchor}`;

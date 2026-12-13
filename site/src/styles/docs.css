@@ -197,6 +197,13 @@ body.docs { background: var(--night-deep); color: var(--dawn); }
 .prose > h1:first-child + img + p { margin-top: 0; font-size: 1.25rem; line-height: 1.5; color: #2F3647; }
 .prose > img[align="right"] ~ h2 { clear: both; }
 
+/* a screenshot, centred under the lead paragraph */
+.prose p[align="center"] { text-align: center; margin: 1.5rem 0 2rem; }
+.prose p[align="center"] img {
+  max-width: 100%; height: auto; border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 12px 28px rgba(60, 40, 20, .25);
+}
+
 /* the squad page: the table becomes a grid of cards */
 .prose table.squad { display: block; border: 0; }
 .prose table.squad tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; }

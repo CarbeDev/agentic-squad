@@ -11,7 +11,7 @@ export async function getStaticPaths() {
   const unlisted = entries.filter((e) => !DOCS.some((d) => d.slug === e.id)).map((e) => e.id);
   if (missing.length || unlisted.length) throw new Error(`docs: missing ${missing} / not in DOCS: ${unlisted}`);
   const titleOf = (body = '') => body.match(/^#\s+(.+)$/m)?.[1].trim() ?? 'Untitled';
-  const nav = DOCS.map((d) => ({ ...d, title: titleOf(byId.get(d.slug)!.body) }));
+  const nav = DOCS.map((d) => ({ slug: d.slug, title: titleOf(byId.get(d.slug)!.body) }));
   return nav.map((n, i) => ({
     params: { slug: n.slug },
     props: { entry: byId.get(n.slug)!, nav, prev: nav[i - 1], next: nav[i + 1] },

@@ -1,0 +1,67 @@
+---
+// The top bar, shared by the home page and the docs: the brand on the left, the way in on the right.
+import { REPO_URL } from '../data/site.mjs';
+interface Props { current?: 'home' | 'docs' }
+const { current = 'home' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<header class="nav">
+  <a class="nav-pill nav-brand" href={base}>agentic-squad</a>
+  <nav class="nav-pill nav-links" aria-label="Site">
+    <a class="nav-docs" href={`${base}docs/quick-start/`} aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>
+    <a class="nav-gh" href={REPO_URL}>GitHub</a>
+    <button type="button" class="nav-search" data-search-open aria-label="Search the docs">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search</span><kbd>⌘K</kbd>
+    </button>
+    <a class="nav-cta" href={`${base}docs/quick-start/`}>Get started</a>
+  </nav>
+</header>
+
+<style>
+  .nav {
+    position: fixed; z-index: 60; top: 1rem; left: var(--gutter); right: var(--gutter);
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    pointer-events: none;
+  }
+  .nav-pill {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: .25rem;
+    padding: .35rem; border-radius: 999px;
+    background: rgba(28, 34, 48, .72);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px rgba(242, 238, 230, .1), 0 10px 30px rgba(10, 12, 20, .25);
+  }
+  .nav-brand {
+    padding: .5rem 1.15rem;
+    color: var(--dawn); text-decoration: none; white-space: nowrap;
+    font-variation-settings: "wdth" 125; font-weight: 750; font-size: 1rem;
+  }
+  .nav-links a, .nav-search {
+    color: #D9DEE8; text-decoration: none; font: inherit; font-size: .95rem; font-weight: 600;
+    font-variation-settings: "wdth" 108;
+    padding: .5rem .95rem; border-radius: 999px; border: 0; background: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: .45rem;
+  }
+  .nav-links a:hover, .nav-search:hover, .nav-links a[aria-current="page"] { color: var(--dawn); background: rgba(242, 238, 230, .1); }
+  .nav-search svg { width: 1rem; height: 1rem; }
+  .nav-search kbd {
+    font: inherit; font-size: .75rem; padding: .05rem .4rem; border-radius: 4px;
+    background: rgba(242, 238, 230, .12); color: #AEB6C6;
+  }
+  .nav-links .nav-cta {
+    background: var(--window); color: var(--ink); font-weight: 750; margin-left: .2rem;
+  }
+  .nav-links .nav-cta:hover { background: #FFD883; color: var(--ink); }
+  @media (max-width: 44rem) {
+    .nav { top: .6rem; left: .75rem; right: .75rem; }
+    .nav-brand { padding: .5rem .9rem; font-size: .9rem; }
+    .nav-search span, .nav-search kbd, .nav-links .nav-gh { display: none; }
+    .nav-links a, .nav-search { white-space: nowrap; }
+  }
+  @media (max-width: 27rem) {
+    .nav-links .nav-docs { display: none; }
+    .nav-links .nav-cta { margin-left: 0; }
+    .nav-links a, .nav-search { padding: .5rem .7rem; }
+  }
+</style>

@@ -1,0 +1,123 @@
+---
+// Search across the docs, from anywhere: ⌘K, "/" or the search button.
+// Pagefind's index is built with the site (pnpm build); in dev it does not exist yet.
+---
+<dialog class="search" aria-label="Search the docs">
+  <form method="dialog" class="search-card">
+    <div class="search-field">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" name="q" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-label="Search the docs">
+      <button type="submit" class="search-close" aria-label="Close search">Esc</button>
+    </div>
+    <ol class="search-results" aria-live="polite"></ol>
+    <p class="search-hint">Try “token”, “policy” or “bot_prefix”.</p>
+  </form>
+</dialog>
+
+<script>
+  const base = import.meta.env.BASE_URL;
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.search')!;
+  const input = dialog.querySelector<HTMLInputElement>('input')!;
+  const list = dialog.querySelector<HTMLOListElement>('.search-results')!;
+  const hint = dialog.querySelector<HTMLParagraphElement>('.search-hint')!;
+  let pagefind: any;
+  let seq = 0;
+
+  async function load() {
+    if (pagefind !== undefined) return pagefind;
+    try {
+      pagefind = await import(/* @vite-ignore */ `${base}pagefind/pagefind.js`);
+      await pagefind.init();
+    } catch {
+      pagefind = null;
+    }
+    return pagefind;
+  }
+
+  function open() {
+    if (dialog.open) return;
+    dialog.showModal();
+    input.select();
+    load();
+  }
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  async function run() {
+    const q = input.value.trim();
+    const n = ++seq;
+    if (!q) { list.innerHTML = ''; hint.hidden = false; hint.textContent = 'Try “token”, “policy” or “bot_prefix”.'; return; }
+    const pf = await load();
+    if (n !== seq) return;
+    if (!pf) { list.innerHTML = ''; hint.hidden = false; hint.textContent = 'Search works on the built site: run pnpm build, then pnpm preview.'; return; }
+    const res = await pf.debouncedSearch(q, {}, 150);
+    if (!res || n !== seq) return;
+    const pages = await Promise.all(res.results.slice(0, 6).map((r: any) => r.data()));
+    if (n !== seq) return;
+    hint.hidden = pages.length > 0;
+    if (!pages.length) hint.textContent = `Nothing about “${q}” in the docs. Try a shorter word.`;
+    list.innerHTML = pages.map((p: any) => {
+      const subs = (p.sub_results ?? []).filter((s: any) => s.url !== p.url && !p.url.endsWith(s.url.split('#')[0]) || (s.url.includes('#') && s.title !== p.meta.title)).slice(0, 2);
+      return `<li><a href="${esc(p.url)}"><strong>${esc(p.meta.title.replace(/ · agentic-squad$/, ''))}</strong><span>${p.excerpt}</span></a>${
+        subs.map((s: any) => `<a class="sub" href="${esc(s.url)}"><strong>${esc(s.title)}</strong><span>${s.excerpt}</span></a>`).join('')}</li>`;
+    }).join('');
+  }
+
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); dialog.close(); } });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const links = [input, ...list.querySelectorAll('a')] as HTMLElement[];
+    const i = links.indexOf(document.activeElement as HTMLElement);
+    links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length]?.focus();
+    e.preventDefault();
+  });
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
+  });
+  document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
+</script>
+
+<style is:global>
+  .search {
+    border: 0; padding: 0; background: none; max-width: none; max-height: none;
+    width: min(40rem, calc(100vw - 2rem)); margin: 12vh auto auto;
+    color: var(--ink);
+  }
+  .search::backdrop { background: rgba(14, 18, 28, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .search-card {
+    position: relative; background: var(--paper); border-radius: 6px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+    padding: 1.1rem;
+  }
+  /* the printed rule of the instruction sheet */
+  .search-card::before {
+    content: ""; position: absolute; inset: .45rem; border: 1.5px solid #CDBFA6; border-radius: 3px; pointer-events: none;
+  }
+  .search-field { position: relative; display: flex; align-items: center; gap: .75rem; padding: .4rem .6rem; border-bottom: 2px solid var(--ink); }
+  .search-field svg { width: 1.3rem; height: 1.3rem; flex: none; }
+  .search-field input {
+    flex: 1; border: 0; background: none; outline: none; color: var(--ink);
+    font: inherit; font-size: 1.3rem; font-variation-settings: "wdth" 108; font-weight: 600;
+  }
+  .search-field input::placeholder { color: #8E8676; }
+  .search-field input::-webkit-search-cancel-button { display: none; }
+  .search-close {
+    font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+    border: 0; border-radius: 4px; padding: .2rem .5rem; background: #EAE0CC; color: #5A4E3C;
+  }
+  .search-results { list-style: none; padding: 0; margin: .5rem 0 0; max-height: 60vh; overflow-y: auto; position: relative; }
+  .search-results li + li { border-top: 1px solid #E2D8C4; }
+  .search-results a {
+    display: block; padding: .75rem .7rem; border-radius: 4px; color: var(--ink); text-decoration: none;
+  }
+  .search-results a.sub { padding-left: 1.8rem; }
+  .search-results a:hover, .search-results a:focus-visible { background: #EFE5D0; outline: none; }
+  .search-results strong { display: block; font-weight: 700; font-size: 1.02rem; }
+  .search-results a.sub strong { font-weight: 650; font-size: .95rem; }
+  .search-results span { display: block; margin-top: .2rem; font-size: .9rem; line-height: 1.45; color: #5A5446; }
+  .search-results mark { background: rgba(255, 201, 92, .6); color: inherit; border-radius: 2px; padding: 0 .1em; }
+  .search-hint { position: relative; padding: 1rem .7rem .4rem; font-size: .95rem; color: #6E6656; }
+</style>

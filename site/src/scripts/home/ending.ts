@@ -39,7 +39,7 @@ export function ending(reduce: boolean) {
   gsap.set('.box-frame', { xPercent: -50, yPercent: -50 });
   gsap.set('.sheet-frame', { xPercent: -50, yPercent: -40, opacity: 0, scale: 1.18 });
   gsap.set('.sheet-steps li', { opacity: 0, y: 14 });
-  gsap.set('.tag', { opacity: 0, y: -60, rotate: -10 });
+  gsap.set('.kit-cta', { opacity: 0, y: 20 });
 
   gsap.fromTo(kit, { opacity: 0 }, { opacity: 1, ease: 'power1.inOut',
     scrollTrigger: { trigger: '#kit', start: 'top top', end: 'top -80%', scrub: 0.6 } });
@@ -63,12 +63,15 @@ export function ending(reduce: boolean) {
       if (i > 0) tl.to('.sheet-frame', { xPercent: -PANELS[i], duration: 0.8, ease: 'power1.inOut' }, at - 0.8);
       tl.to(li, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, at);
     });
-    tl.to('.tag', { opacity: 1, y: 0, rotate: 0, duration: 0.8, ease: 'back.out(2.2)' }, 4.0 + 2 * 1.3 + 0.5)
+    // last, the sheet slides up to make room for the way in
+    tl.to('.sheet-frame', { yPercent: -62, duration: 0.8, ease: 'power1.inOut' }, 4.0 + 2 * 1.3 + 0.6)
+      .to('.kit-cta', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, '>-0.3')
       .to({}, { duration: 0.8 });
   } else {
-    // the three steps, read in order, then the tag drops on its string
+    // the three steps, read in order; then the sheet slides up to make room for the way in
     tl.to(steps, { opacity: 1, y: 0, duration: 0.45, stagger: 0.4, ease: 'power2.out' }, 4.0)
-      .to('.tag', { opacity: 1, y: 0, rotate: 0, duration: 0.8, ease: 'back.out(2.2)' }, 5.3)
+      .to('.sheet-frame', { yPercent: -57, duration: 0.8, ease: 'power1.inOut' }, 5.4)
+      .to('.kit-cta', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 5.9)
       .to({}, { duration: 0.8 });
   }
 }

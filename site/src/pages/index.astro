@@ -2,16 +2,15 @@
 import Base from '../layouts/Base.astro';
 import '../styles/home.css';
 import { REPO_URL } from '../data/site.mjs';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Search from '../components/Search.astro';
 const base = import.meta.env.BASE_URL;
 ---
 <Base
   title="agentic-squad — a software factory that knows when to stop"
   description="An open source kit that turns your GitHub repo into a night shift of AI agents, with a human at the right moments. Built on Orca, Claude Code and Tailscale.">
-  <a class="brand" href="#top">agentic-squad</a>
-  <nav class="topnav" aria-label="Site">
-    <a href={`${base}docs/quick-start/`}>Docs</a>
-    <a href={REPO_URL}>GitHub</a>
-  </nav>
+  <Nav />
 
   <main id="top">
   <!-- 1+2. The factory at night, then inside it -->
@@ -117,16 +116,17 @@ const base = import.meta.env.BASE_URL;
             <p>Describe your stack in one file.</p>
           </li>
         </ol>
-        <a class="tag" href={REPO_URL} style={`--tag-img: url(${base}img/end/tag.webp)`}><span>Get the kit on GitHub</span></a>
+      </div>
+      <div class="kit-cta">
+        <a class="btn-primary" href={`${base}docs/quick-start/`}>Get started</a>
+        <a class="btn-quiet" href={REPO_URL}>Read the code on GitHub</a>
       </div>
     </div>
   </section>
 </main>
 
-  <footer class="home-footer">
-    <p>agentic-squad is an open source kit built on Orca. MIT licence.</p>
-    <nav aria-label="Footer"><a href={`${base}docs/quick-start/`}>Quick start</a> <a href={REPO_URL}>GitHub</a></nav>
-  </footer>
+  <Footer from="#24180F" />
+  <Search />
 
   <script>
     import '../scripts/home/main';

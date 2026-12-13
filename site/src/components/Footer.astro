@@ -1,0 +1,71 @@
+---
+// The footer: night again, the factory's hills on the horizon. The next shift.
+import { REPO_URL, DOCS } from '../data/site.mjs';
+interface Props { from?: string }
+const { from = '#1C2230' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<footer class="site-footer" style={`--sky: url(${base}img/hero-0.webp); --hills: url(${base}img/hero-1.webp); --from: ${from}`}>
+  <div class="ft-horizon" aria-hidden="true"></div>
+  <div class="ft-body">
+    <div class="ft-lead">
+      <a class="ft-brand" href={base}>agentic-squad</a>
+      <p>A software factory that knows when to stop. Open source, MIT licensed, on your own server.</p>
+    </div>
+    <nav class="ft-col" aria-label="Docs">
+      <h2>Docs</h2>
+      <ul>{DOCS.map((d) => <li><a href={`${base}docs/${d.slug}/`}>{d.title}</a></li>)}</ul>
+    </nav>
+    <nav class="ft-col" aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href={REPO_URL}>Source on GitHub</a></li>
+        <li><a href={`${REPO_URL}/issues`}>Report a problem</a></li>
+        <li><a href={`${REPO_URL}/blob/main/LICENSE`}>MIT licence</a></li>
+      </ul>
+    </nav>
+    <nav class="ft-col" aria-label="Built on">
+      <h2>Built on</h2>
+      <ul>
+        <li><a href="https://github.com/stablyai/orca">Orca</a></li>
+        <li><a href="https://claude.com/claude-code">Claude Code</a></li>
+        <li><a href="https://tailscale.com">Tailscale</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative; z-index: 5; overflow: hidden;
+    background: linear-gradient(var(--from), rgba(28, 34, 48, 0) 22rem), var(--sky) center top / cover, var(--night-deep);
+    color: #AEB6C6;
+  }
+  .ft-horizon {
+    height: clamp(9rem, 22vw, 20rem);
+    background: var(--hills) center 38% / max(100%, 70rem) auto no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+            mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  .ft-body {
+    display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 2.5rem 3rem;
+    padding: 1rem var(--gutter) 4rem; max-width: 80rem; margin: 0 auto;
+  }
+  .ft-brand {
+    display: inline-flex; align-items: center; gap: .6rem;
+    color: var(--dawn); text-decoration: none;
+    font-variation-settings: "wdth" 125; font-weight: 800; font-size: 1.5rem; letter-spacing: -.01em;
+  }
+  .ft-lead p { margin-top: .9rem; max-width: 24rem; font-size: 1rem; line-height: 1.5; }
+  .ft-col h2 {
+    font-size: .95rem; font-weight: 700; font-variation-settings: "wdth" 112;
+    color: var(--kraft); margin-bottom: .8rem;
+  }
+  .ft-col ul { list-style: none; padding: 0; display: grid; gap: .5rem; font-size: 1rem; }
+  .ft-col a { color: #D9DEE8; text-decoration: none; }
+  .ft-col a:hover { color: var(--window); }
+  @media (max-width: 52rem) {
+    .ft-body { grid-template-columns: 1fr 1fr; }
+    .ft-lead { grid-column: 1 / -1; }
+  }
+</style>

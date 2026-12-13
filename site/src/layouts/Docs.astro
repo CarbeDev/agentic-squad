@@ -1,59 +1,78 @@
 ---
+// The docs are the kit's instruction sheet: the night landscape of the home page on top,
+// a printed paper sheet rising over its hills, and the numbered contents of the notice beside it.
 import Base from './Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Search from '../components/Search.astro';
 import '../styles/docs.css';
 import { REPO_URL, BRANCH } from '../data/site.mjs';
 
-interface Nav { slug: string; title: string; group: string }
+interface Item { slug: string; title: string }
 interface Props {
-  title: string; slug: string; nav: Nav[];
+  title: string; slug: string; nav: Item[];
   headings: { depth: number; slug: string; text: string }[];
-  prev?: Nav; next?: Nav;
+  prev?: Item; next?: Item;
 }
 const { title, slug, nav, headings, prev, next } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const groups = [...new Set(nav.map((n) => n.group))];
+const index = nav.findIndex((n) => n.slug === slug);
 const toc = headings.filter((h) => h.depth === 2);
+const img = (f: string) => `url(${base}img/${f})`;
 ---
-<Base title={`${title} · agentic-squad`} description={`agentic-squad docs: ${title}.`} bodyClass="docs">
-  <link slot="head" rel="stylesheet" href={`${base}pagefind/pagefind-ui.css`}>
-  <header class="docs-bar">
-    <a class="docs-brand" href={base}>agentic-squad</a>
-    <div id="search" class="docs-search"></div>
-    <a class="docs-gh" href={REPO_URL}>GitHub</a>
+<Base title={`${title} · agentic-squad docs`} description={`agentic-squad docs: ${title}.`} bodyClass="docs">
+  <Nav current="docs" />
+
+  <header class="doc-hero" style={`--sky: ${img('hero-0.webp')}; --hills: ${img('hero-1.webp')}; --ground: ${img('hero-4.webp')}`}>
+    <div class="doc-hero-hills" aria-hidden="true"></div>
+    <h1 class="doc-title display"><span class="doc-num">{index + 1}</span>{title}</h1>
+    <div class="doc-hero-ground" aria-hidden="true"></div>
   </header>
-  <div class="docs-grid">
-    <nav class="docs-nav" aria-label="Docs">
-      {groups.map((g) => (
-        <section>
-          <h2>{g}</h2>
-          <ul>
-            {nav.filter((n) => n.group === g).map((n) => (
-              <li><a href={`${base}docs/${n.slug}/`} aria-current={n.slug === slug ? 'page' : undefined}>{n.title}</a></li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </nav>
-    <main class="docs-main">
-      <article class="prose" data-pagefind-body>
+
+  <div class="doc-body">
+    <details class="doc-contents" open>
+      <summary>Contents</summary>
+      <nav aria-label="Docs">
+        <ol>
+          {nav.map((n, i) => (
+            <li class={n.slug === slug ? 'is-current' : undefined}>
+              <a href={`${base}docs/${n.slug}/`} aria-current={n.slug === slug ? 'page' : undefined}>
+                <span class="n">{i + 1}</span>{n.title}
+              </a>
+              {n.slug === slug && toc.length > 1 && (
+                <ul aria-label="On this page">
+                  {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <button type="button" class="doc-search" data-search-open>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Search the docs <kbd>/</kbd>
+      </button>
+    </details>
+
+    <div class="doc-main">
+      <article class="doc-sheet prose" data-pagefind-body data-pagefind-meta={`title:${title}`}>
         <slot />
+        <p class="doc-edit"><a href={`${REPO_URL}/edit/${BRANCH}/docs/${slug}.md`}>Suggest a change to this page</a></p>
       </article>
-      <footer class="docs-pager">
-        {prev ? <a class="prev" href={`${base}docs/${prev.slug}/`}><small>Previous</small>{prev.title}</a> : <span />}
-        {next ? <a class="next" href={`${base}docs/${next.slug}/`}><small>Next</small>{next.title}</a> : <span />}
-      </footer>
-      <p class="docs-edit"><a href={`${REPO_URL}/edit/${BRANCH}/docs/${slug}.md`}>Edit this page on GitHub</a></p>
-    </main>
-    {toc.length > 1 && (
-      <aside class="docs-toc" aria-label="On this page">
-        <h2>On this page</h2>
-        <ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
-      </aside>
-    )}
+
+      <nav class="doc-pager" aria-label="Previous and next page">
+        {prev ? <a class="prev" href={`${base}docs/${prev.slug}/`}><small>Previous</small><span>{nav.indexOf(prev) + 1}</span> {prev.title}</a> : <span />}
+        {next ? <a class="next" href={`${base}docs/${next.slug}/`}><small>Next</small><span>{nav.indexOf(next) + 1}</span> {next.title}</a> : <span />}
+      </nav>
+    </div>
   </div>
+
+  <Footer />
+  <Search />
+
   <script>
     // a copy button on every code block
-    for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
+    for (const pre of document.querySelectorAll<HTMLPreElement>('.doc-sheet pre')) {
       const btn = document.createElement('button');
       btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
       btn.addEventListener('click', async () => {
@@ -62,12 +81,7 @@ const toc = headings.filter((h) => h.depth === 2);
       });
       pre.append(btn);
     }
-    // search: Pagefind's index only exists in a production build
-    const base = import.meta.env.BASE_URL;
-    const s = document.createElement('script');
-    s.src = `${base}pagefind/pagefind-ui.js`;
-    s.onload = () => new (window as any).PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false });
-    s.onerror = () => document.getElementById('search')?.remove();
-    document.head.append(s);
+    // on a phone, the contents start folded
+    if (matchMedia('(max-width: 60rem)').matches) document.querySelector('.doc-contents')?.removeAttribute('open');
   </script>
 </Base>

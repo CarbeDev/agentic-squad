@@ -6,15 +6,13 @@ GitHub, so you can follow it, and stop it, from there.
 
 ## The flow
 
-```
-feedback ──► discovery ──► po ──► you: Go / No-go
-                                       │
-    spec ──► spec-review ──► gatekeeper (your policy) ──► tests ──► dev ──► review
-                                       │                                      │
-                                   you, if a rule says so           gatekeeper ──► you: ship?
-                                                                                      │
-                                                                                   release
-```
+1. **Discovery** turns user feedback into topics, with evidence.
+2. **PO** writes an opportunity brief. **You** say Go or No-go.
+3. **Spec** writes a testable spec; **spec-review** checks it in a fresh context.
+4. **Gatekeeper** applies your policy: the line goes on, or stops for you.
+5. **Tests** writes failing tests; **dev** makes them pass; **review** checks the result.
+6. **Gatekeeper** again, then **you**: ship it?
+7. **Release** merges, tags, writes the notes and answers the people who reported the problem.
 
 Each bot has a scheduled automation that checks, for free and without waking an agent, whether
 an issue carries its label. If one does, the bot takes the oldest, locks it with

@@ -32,22 +32,6 @@
   text-shadow: 0 1px 16px rgba(28,34,48,.8);
   color: #D9DEE8;
 }
-.brand {
-  position: fixed; top: 1.25rem; left: clamp(1.25rem, 6vw, 6rem);
-  z-index: 50;
-  font-variation-settings: "wdth" 125;
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--dawn);
-  text-decoration: none;
-  mix-blend-mode: difference;
-}
-.topnav {
-  position: fixed; top: 1.1rem; right: var(--gutter); z-index: 50;
-  display: flex; gap: 1.5rem; mix-blend-mode: difference;
-}
-.topnav a { color: var(--dawn); text-decoration: none; font-weight: 600; font-size: .95rem; }
-.topnav a:hover { text-decoration: underline; text-underline-offset: .3em; }
 /* the workshop: a 4:1 panorama, letterboxed at the top of the screen */
 .line-window {
   position: absolute; inset: 0;
@@ -143,7 +127,7 @@
 
 /* ---------- the kit ---------- */
 #kit { height: 560vh; margin-top: -100vh; z-index: 3; }
-#kit .stage { background: #3A2A1C; }
+#kit .stage { background: #24180F; }
 .box-frame { left: 50%; transform: none; } /* centred by GSAP (xPercent/yPercent) */
 /* the sheet is shown whole (contain), so the HTML text sits on its printed panels */
 .sheet-frame { z-index: 11; left: 50%; transform: none; }
@@ -166,26 +150,17 @@
   position: absolute; bottom: 0; left: 0; right: 0;
   font-size: clamp(.9rem, .6rem + .6vw, 1.25rem); line-height: 1.35; color: #3F382C;
 }
-.tag {
-  position: absolute; left: 86.5%; top: 3%; rotate: 6deg;
-  width: clamp(6.5rem, 8.5vw, 9rem); height: clamp(16.2rem, 21.2vw, 22.5rem); box-sizing: border-box;
-  background: var(--tag-img) center / 100% 100% no-repeat;
-  display: grid; place-items: center; padding: 7.5rem 0 1.5rem;
-  color: #2A2620; text-decoration: none; text-align: center;
-  font-variation-settings: "wdth" 112; font-weight: 750; font-size: clamp(.8rem, .55rem + .45vw, 1.05rem); line-height: 1.2;
-  transform-origin: 50% 4%;
-}
-.tag span { padding-inline: .7rem; }
-.tag:hover, .tag:focus-visible { animation: swing 1.2s ease-out; }
-@keyframes swing { 20% { rotate: 7deg; } 45% { rotate: -5deg; } 70% { rotate: 2.5deg; } 100% { rotate: 0deg; } }
 
 
-footer.home-footer {
-  background: var(--kraft-deep); color: #C9B79C;
-  padding: 2.5rem var(--gutter); font-size: .95rem;
-  display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between;
+
+/* the way out of the last scene, under the instruction sheet */
+.kit-cta {
+  position: absolute; z-index: 12; left: 0; right: 0; bottom: 0;
+  padding: 14svh var(--gutter) 6svh;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 2rem;
+  /* the bench falls into shadow at the bottom of the frame: the way in sits in it */
+  background: linear-gradient(rgba(36, 24, 15, 0), rgba(36, 24, 15, .88) 55%, #24180F);
 }
-footer.home-footer a { color: var(--dawn); }
 
 @media (prefers-reduced-motion: reduce) {
   #factory, #human, #dawn, #kit { height: auto; margin-top: 0; }
@@ -204,5 +179,4 @@ footer.home-footer a { color: var(--dawn); }
   }
   .sheet-steps h3 { font-size: 1.05rem; }
   .sheet-steps p { font-size: 1rem; }
-  .tag { width: 6.5rem; height: 16.2rem; padding-top: 7rem; }
 }

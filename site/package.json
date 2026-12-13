@@ -18,5 +18,10 @@
   "devDependencies": {
     "pagefind": "1.6.0"
   },
-  "packageManager": "pnpm@9.15.0"
+  "packageManager": "pnpm@9.15.0",
+  "pnpm": {
+    "overrides": {
+      "css-what": "^8.1.0"
+    }
+  }
 }

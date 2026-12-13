@@ -55,7 +55,7 @@ Then:
 3. You only step in to sign in (Tailscale, Claude, a GitHub token limited to your repo),
    to accept the bots' cards in Orca, and to merge the profile PR.
 
-Prefer to do it by hand? Every step is in [`docs/manual-setup.md`](docs/manual-setup.md).
+The [quick start](docs/quick-start.md) walks you through it. Prefer to do it by hand? Every step is in [`docs/manual-setup.md`](docs/manual-setup.md).
 
 ## Configure your squad
 
@@ -82,7 +82,8 @@ install/     bootstrap.sh (the server), gh-login.sh (the bots' GitHub token)
 squad/       the bots' instructions, labels, automations, and the scripts that render them for a repo
 templates/   what goes into your repo: .factory/, the factory-guard CI check, issue templates
 examples/    la-douloureuse: the demo project the kit was built and tested on
-docs/        manual setup, troubleshooting
+docs/        quick start, how it works, configuration, manual setup, troubleshooting
+site/        the website (Astro): the home page and these docs
 tests/       the kit's own tests
 ```
 
@@ -97,8 +98,11 @@ tests/       the kit's own tests
 ## Develop the kit
 
 ```sh
-uv run --no-project --with pyyaml bash tests/test.sh
+uv run --no-project --with pyyaml bash tests/test.sh   # the kit's tests
+cd site && pnpm install && pnpm dev                    # the website, on http://localhost:4321/agentic-squad/
 ```
+
+The website reads its docs straight from `docs/`: edit the Markdown there, GitHub and the site both show it.
 
 ## License
 

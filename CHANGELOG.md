@@ -11,7 +11,8 @@ from its first release.
   `.factory/project.yaml` profile and a `.factory/policy.yaml` policy.
 - The `install-squad` skill: the whole install from Orca, with the user only signing in.
 - `install/bootstrap.sh`: an Ubuntu 24.04 server running Orca headless behind Tailscale.
-- The `factory-guard` CI check: each bot stays in its lane.
+- The `factory-guard` CI check: each bot stays in its lane. On a squad branch, a commit without
+  a `Factory-Role` trailer is held to the dev's lane.
 - Bot name prefixes, for several squads on one server (`bot_prefix`).
 - A configurable size above which a PR waits for a human (`large_diff_lines`, 1000 by default).
 - The website and docs, at https://agentic-squad.yoandev.co.

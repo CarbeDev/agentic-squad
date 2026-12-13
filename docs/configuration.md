@@ -54,4 +54,11 @@ them as written, so write them as you would for a careful colleague.
 
 The `factory-guard` workflow reads `paths` from `.factory/project.yaml` **on the PR's base
 branch**, so a PR cannot widen its own lane. It checks every commit that carries a
-`Factory-Role` trailer, and ignores the others: your own commits are never blocked.
+`Factory-Role` trailer.
+
+On the squad's branches (`factory/*`), a commit without a trailer is held to the dev's lane:
+it may change the code, never the tests, the specs or the protected paths. A bot cannot get
+around the guard by leaving its trailer out. If you fix a test or a spec yourself on a squad
+branch, add the matching trailer (`Factory-Role: tests` or `Factory-Role: spec`) to your commit.
+
+On every other branch, commits without a trailer are ignored: your own PRs are never blocked.

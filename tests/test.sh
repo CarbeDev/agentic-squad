@@ -98,6 +98,27 @@ branch; commit spec specs/1-a.md
 check "blocks spec outside the configured folder" "! guard"
 branch; mkdir -p src; echo y >> src/b.js; git add -A; git commit -qm "human change"
 check "ignores commits without a role" "guard"
+check "allows a roleless code commit on a squad branch" "REF=factory/1-a guard"
+plain() { mkdir -p "$(dirname "$1")"; echo y >> "$1"; git add -A; git commit -qm "change $1" ${2:+-m "Factory-Role: $2"}; }
+branch; plain tests/a.test.js
+check "ignores a roleless tests commit on your own branch" "REF=fix/typo guard"
+check "blocks a roleless tests commit on a squad branch" "! REF=factory/1-a guard"
+branch; plain docs/specs/1-a.md
+check "blocks a roleless spec commit on a squad branch" "! REF=factory/1-a guard"
+branch; plain .github/workflows/ci.yml
+check "blocks a roleless protected commit on a squad branch" "! REF=factory/1-a guard"
+branch; plain tests/a.test.js qa
+check "blocks an unknown role touching tests on a squad branch" "! REF=factory/1-a guard"
+branch; commit spec docs/specs/1-a.md; commit tests tests/a.test.js; commit dev src/a.js
+check "allows each role in its lane on a squad branch" "REF=factory/1-a guard"
+# The base branch moved on (your own commit to the tests), and the squad branch caught up with it.
+git checkout -q -B moved "$BASE"; plain tests/yours.test.js; MOVED=$(git rev-parse HEAD)
+git update-ref refs/remotes/origin/main "$MOVED"
+branch; commit dev src/a.js; git merge -q --no-edit "$MOVED"
+check "ignores base-branch commits merged into a squad branch" "REF=factory/1-a BASE_REF=main guard"
+commit dev tests/a.test.js
+check "still blocks dev touching tests after catching up" "! REF=factory/1-a BASE_REF=main guard"
+git update-ref -d refs/remotes/origin/main
 cd "$KIT"
 
 echo

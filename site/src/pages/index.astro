@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/home.css';
+import { REPO_URL } from '../data/site.mjs';
+const base = import.meta.env.BASE_URL;
+---
+<Base
+  title="agentic-squad — a software factory that knows when to stop"
+  description="An open source kit that turns your GitHub repo into a night shift of AI agents, with a human at the right moments. Built on Orca, Claude Code and Tailscale.">
+  <a class="brand" href="#top">agentic-squad</a>
+  <nav class="topnav" aria-label="Site">
+    <a href={`${base}docs/quick-start/`}>Docs</a>
+    <a href={REPO_URL}>GitHub</a>
+  </nav>
+
+  <main id="top">
+  <!-- 1+2. The factory at night, then inside it -->
+  <section class="scene" id="factory" aria-label="A software factory at night, and the work inside it">
+    <div class="stage">
+      <div class="frame hero-frame hero-back">
+        <img class="layer" data-l="sky" src={`${base}img/hero-0.webp`} alt="">
+        <img class="layer" data-l="hills" src={`${base}img/hero-1.webp`} alt="">
+      </div>
+      <!-- the workshop: seen through two windows of the factory, then entered -->
+      <div class="line-window">
+        <div class="line-track">
+          <img class="layer" data-p="wall" src={`${base}img/line-0.webp`} alt="">
+          <img class="layer" data-p="stations" src={`${base}img/line-1.webp`} alt="">
+          <img class="layer" data-p="crew" src={`${base}img/line-2b.webp`} alt="A production line of little paper robots: sorting tickets, writing a spec, checking it with a magnifying glass, building tests, assembling the parcel behind a locked fence, checking it at a gate, and shipping it">
+          <img class="layer" data-p="floor" src={`${base}img/line-3.webp`} alt="">
+          <div class="interior-light" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="frame hero-frame hero-front">
+        <img class="layer" data-l="factory" src={`${base}img/hero-2.webp`} alt="A small paper factory at night, its windows lit, little robots at work inside">
+        <img class="layer" data-l="signal" src={`${base}img/hero-3.webp`} alt="">
+        <img class="layer" data-l="front" src={`${base}img/hero-4.webp`} alt="">
+      </div>
+      <div class="hero-copy">
+        <h1 class="display">A software factory that knows when to stop.</h1>
+        <p>agentic-squad turns your GitHub repo into a night shift of AI agents. They find the problems, write the spec, the tests and the code, and ship. When a decision is yours, the line stops and waits for you.</p>
+      </div>
+      <p class="statement display">Your users report. The squad listens.
+        <small>A discovery agent reads what your users report, groups it, and opens one clear topic with the evidence.</small></p>
+      <p class="statement display">One agent writes. Another checks.
+        <small>Spec, tests, code, review: every piece of work is read by an agent that did not write it.</small></p>
+      <p class="statement display">Nobody marks their own homework.
+        <small>The tests are locked away from the developer agent. Guardrails run in CI, not in prompts: a commit that leaves its lane fails the build.</small></p>
+    </div>
+  </section>
+
+  <!-- 3. The human moment -->
+  <section class="scene" id="human" aria-label="A human makes the call">
+    <div class="stage" id="human-stage">
+      <!-- the scene's layers are added by its script -->
+      <div class="glow red"></div>
+      <div class="glow green"></div>
+      <div class="human-copy">
+        <div class="before">
+          <h2 class="display">Then the signal turns red.</h2>
+          <p>Shipping to production, a product bet, a risky change: your policy says where the line stops. You get the question in Orca, with the context and a recommendation.</p>
+        </div>
+        <div class="after">
+          <h2 class="display">Go. The line moves again.</h2>
+          <p>One answer from you, and the squad picks up exactly where it stopped. Everything is traced on GitHub.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Dawn: the same factory, the light comes up plane by plane -->
+  <section class="scene" id="dawn" aria-label="The factory at dawn, the work shipped">
+    <div class="stage" id="dawn-stage">
+      <div class="frame dawn-frame">
+        <img class="layer" data-n="0" src={`${base}img/hero-0.webp`} alt="">
+        <img class="layer" data-d="0" src={`${base}img/end/dawn-0.webp`} alt="">
+        <img class="layer" data-n="1" src={`${base}img/hero-1.webp`} alt="">
+        <img class="layer" data-d="1" src={`${base}img/end/dawn-1.webp`} alt="">
+        <img class="layer" data-n="2" src={`${base}img/end/night-factory.webp`} alt="">
+        <img class="layer" data-d="2" src={`${base}img/end/dawn-2.webp`} alt="The paper factory at sunrise">
+        <img class="layer" data-n="3" src={`${base}img/hero-3.webp`} alt="">
+        <img class="layer" data-n="4" src={`${base}img/hero-4.webp`} alt="">
+        <img class="layer" data-d="5" src={`${base}img/end/dawn-5.webp`} alt="">
+        <img class="layer" data-d="3" src={`${base}img/end/dawn-3.webp`} alt="">
+      </div>
+      <div class="dawn-copy">
+        <h2 class="display">Shipped by morning.</h2>
+        <p>The squad worked through the night. You made the calls that mattered, from Orca, and the rest shipped on its own.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. The kit: a model-kit box on a workbench, its instruction sheet -->
+  <section class="scene" id="kit" aria-labelledby="kit-title">
+    <div class="stage" id="kit-stage">
+      <div class="frame kit-frame box-frame">
+        <img class="layer" data-k="box" src={`${base}img/end/box.webp`} alt="A cardboard model-kit box on a workbench, a paper factory on its lid">
+        <img class="layer" data-k="open" src={`${base}img/end/box-open.webp`} alt="">
+      </div>
+      <div class="kit-copy">
+        <h2 class="display" id="kit-title">Now build your own.</h2>
+        <p>agentic-squad is a kit. Open source, on your own server: Orca runs the squad, Claude Code does the work, Tailscale keeps it private, and GitHub keeps the record.</p>
+      </div>
+      <div class="frame kit-frame sheet-frame">
+        <img class="layer" src={`${base}img/end/sheet.webp`} alt="An unfolded instruction sheet in three panels">
+        <ol class="sheet-steps">
+          <li style="--x: 8.2%; --w: 25.1%">
+            <h3><span>1</span> Rent a small server</h3>
+            <p>Any Ubuntu VPS with 4&nbsp;GB of memory.</p>
+          </li>
+          <li style="--x: 37.3%; --w: 25.6%">
+            <h3><span>2</span> Let Orca build the factory</h3>
+            <p>Ask Orca for the install. You only sign in.</p>
+          </li>
+          <li style="--x: 66.9%; --w: 19%">
+            <h3><span>3</span> Connect your repo</h3>
+            <p>Describe your stack in one file.</p>
+          </li>
+        </ol>
+        <a class="tag" href={REPO_URL} style={`--tag-img: url(${base}img/end/tag.webp)`}><span>Get the kit on GitHub</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+  <footer class="home-footer">
+    <p>agentic-squad is an open source kit built on Orca. MIT licence.</p>
+    <nav aria-label="Footer"><a href={`${base}docs/quick-start/`}>Quick start</a> <a href={REPO_URL}>GitHub</a></nav>
+  </footer>
+
+  <script>
+    import '../scripts/home/main';
+  </script>
+</Base>

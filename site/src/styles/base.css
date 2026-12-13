@@ -1,0 +1,34 @@
+:root {
+  --night: #2B3445;
+  --night-deep: #1C2230;
+  --kraft: #C9A97A;
+  --kraft-deep: #3A2A1C;
+  --window: #FFC95C;
+  --signal: #E2362B;
+  --go: #3FB56A;
+  --dawn: #F2EEE6;
+  --paper: #F7F2E7;
+  --ink: #1E2430;
+  --gutter: clamp(1.25rem, 6vw, 6rem);
+  --font: "Archivo Variable", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--night-deep); }
+body {
+  font-family: var(--font);
+  font-variation-settings: "wdth" 100;
+  color: var(--dawn);
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+a:focus-visible, button:focus-visible { outline: 3px solid var(--window); outline-offset: 4px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

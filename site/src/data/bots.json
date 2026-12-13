@@ -1,0 +1,93 @@
+[
+ {
+  "name": "letters",
+  "left": 1.819,
+  "top": 32.91,
+  "width": 9.424,
+  "height": 30.762
+ },
+ {
+  "name": "sorter",
+  "left": 11.243,
+  "top": 36.23,
+  "width": 7.971,
+  "height": 48.584,
+  "poses": [
+   "sorter",
+   "sorter_p1",
+   "sorter_p2"
+  ]
+ },
+ {
+  "name": "writer",
+  "left": 19.812,
+  "top": 43.75,
+  "width": 10.156,
+  "height": 50.195,
+  "poses": [
+   "writer",
+   "writer_p1",
+   "writer_p2"
+  ]
+ },
+ {
+  "name": "reviewer",
+  "left": 34.29,
+  "top": 39.893,
+  "width": 7.251,
+  "height": 42.725,
+  "poses": [
+   "reviewer",
+   "reviewer_p1",
+   "reviewer_p2"
+  ]
+ },
+ {
+  "name": "tester",
+  "left": 47.107,
+  "top": 38.477,
+  "width": 6.067,
+  "height": 43.652,
+  "poses": [
+   "tester",
+   "tester_p1",
+   "tester_p2"
+  ]
+ },
+ {
+  "name": "packer",
+  "left": 62.83,
+  "top": 37.256,
+  "width": 6.213,
+  "height": 44.58,
+  "poses": [
+   "packer",
+   "packer_p1",
+   "packer_p2"
+  ]
+ },
+ {
+  "name": "checker",
+  "left": 78.015,
+  "top": 36.572,
+  "width": 6.177,
+  "height": 48.682,
+  "poses": [
+   "checker",
+   "checker_p1",
+   "checker_p2"
+  ]
+ },
+ {
+  "name": "shipper",
+  "left": 86.694,
+  "top": 34.229,
+  "width": 7.397,
+  "height": 50.146,
+  "poses": [
+   "shipper",
+   "shipper_p1",
+   "shipper_p2"
+  ]
+ }
+]

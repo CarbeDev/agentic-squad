@@ -1,0 +1,208 @@
+/* ---------- scenes ---------- */
+.scene { position: relative; }
+.stage {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  overflow: hidden;
+}
+.layer {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+  will-change: transform;
+}
+
+/* ---------- 1+2. the factory: dolly in, relay through a window, travel along the line ---------- */
+#factory { height: 1000vh; background: var(--night-deep); }
+#factory .stage { background: var(--night-deep); }
+.hero-frame .layer { object-fit: fill; }
+.hero-copy {
+  position: absolute;
+  z-index: 11;
+  left: clamp(1.25rem, 6vw, 6rem);
+  top: clamp(4.5rem, 11vh, 8rem);
+  max-width: min(62rem, 88vw);
+  z-index: 10;
+}
+.hero-copy h1 { font-size: clamp(2.2rem, 0.6rem + 3.9vw, 5rem); max-width: 15em; text-shadow: 0 2px 30px rgba(28,34,48,.6); }
+.hero-copy p {
+  margin-top: 1.25rem;
+  max-width: 34rem;
+  text-shadow: 0 1px 16px rgba(28,34,48,.8);
+  color: #D9DEE8;
+}
+.brand {
+  position: fixed; top: 1.25rem; left: clamp(1.25rem, 6vw, 6rem);
+  z-index: 50;
+  font-variation-settings: "wdth" 125;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--dawn);
+  text-decoration: none;
+  mix-blend-mode: difference;
+}
+.topnav {
+  position: fixed; top: 1.1rem; right: var(--gutter); z-index: 50;
+  display: flex; gap: 1.5rem; mix-blend-mode: difference;
+}
+.topnav a { color: var(--dawn); text-decoration: none; font-weight: 600; font-size: .95rem; }
+.topnav a:hover { text-decoration: underline; text-underline-offset: .3em; }
+/* the workshop: a 4:1 panorama, letterboxed at the top of the screen */
+.line-window {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 60% 55%, #7A5634, #3A2716 70%);   /* the far, dimly lit walls of the room */
+  overflow: hidden;
+  pointer-events: none;
+}
+.line-window.inside { background: #221811; transition: background .4s; }
+.hero-front { will-change: transform, opacity, filter; }
+/* seen from outside, the room is a little warmer and darker at its edges, like the other windows */
+.interior-light {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255,201,92,.18), rgba(40,24,8,.35) 80%);
+  mix-blend-mode: multiply;
+  opacity: var(--outside, 1);
+}
+.line-track {
+  position: absolute; top: 0; left: 0;
+  height: 68svh; aspect-ratio: 4 / 1;
+}
+.line-track .layer { object-fit: fill; }
+.line-track .bot { position: absolute; will-change: transform; }
+.statement {
+  position: absolute; z-index: 6;
+  left: clamp(1.25rem, 6vw, 6rem);
+  right: clamp(1.25rem, 6vw, 6rem);
+  top: calc(68svh + clamp(1.25rem, 4vh, 2.5rem));
+  font-size: clamp(1.8rem, 0.9rem + 2.6vw, 3.6rem);
+  max-width: 24ch;
+  opacity: 0;
+}
+.statement small {
+  display: block;
+  margin-top: .75rem;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.2rem);
+  font-variation-settings: "wdth" 100;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  max-width: 40rem;
+  color: #AEB6C6;
+}
+
+/* ---------- the human moment ---------- */
+/* the human scene starts one screen early, on top of the workshop, and fades in over it */
+#human { height: 520vh; margin-top: -100vh; z-index: 1; }
+#human .stage { background: var(--night-deep); }
+.frame {
+  position: absolute;
+  width: max(100%, 100svh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  left: 62%; top: 50%;
+  transform: translate(-62%, -50%);
+}
+.frame .layer { object-fit: fill; }
+/* the cabin, its levers and the held lever are composited as ONE block: separate layers
+   re-rasterised at different moments make thin edges (the levers) shimmer while scaling */
+.plane { position: absolute; inset: 0; will-change: transform; transform: translateZ(0); backface-visibility: hidden; }
+.plane .layer { will-change: auto; }
+.plane [data-h="lever"] { will-change: transform; }
+.glow {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--gx, 35.6%) var(--gy, 30.3%), rgba(226,54,43,.75), rgba(226,54,43,0) 14%);
+}
+.glow.green { background: radial-gradient(circle at 35.8% 34.3%, rgba(63,181,106,.7), rgba(63,181,106,0) 12%); opacity: 0; }
+.human-copy {
+  position: absolute; z-index: 10;
+  left: clamp(1.25rem, 6vw, 6rem); top: clamp(4.5rem, 11vh, 8rem);
+  text-shadow: 0 1px 18px rgba(28,34,48,.9);
+  max-width: 30rem;
+}
+.human-copy h2 { font-size: clamp(2rem, 1rem + 3.4vw, 4.4rem); }
+.human-copy p { margin-top: 1rem; color: #D9DEE8; }
+.human-copy > div { grid-area: 1 / 1; }
+.human-copy { display: grid; }
+.human-copy .after { opacity: 0; }
+.human-copy .after h2 { color: var(--go); }
+
+
+/* ---------- dawn ---------- */
+#dawn { height: 360vh; margin-top: -100vh; z-index: 2; }
+#dawn .stage { background: var(--night-deep); }
+.dawn-frame .layer, .kit-frame .layer { object-fit: fill; }
+.dawn-copy {
+  position: absolute; z-index: 10;
+  left: clamp(1.25rem, 6vw, 6rem); top: clamp(4.5rem, 11vh, 8rem);
+  max-width: 34rem; color: var(--ink);
+}
+.dawn-copy h2 { font-size: clamp(2.2rem, 0.8rem + 3.6vw, 4.8rem); }
+.dawn-copy p { margin-top: 1rem; color: #3D4352; }
+
+/* ---------- the kit ---------- */
+#kit { height: 560vh; margin-top: -100vh; z-index: 3; }
+#kit .stage { background: #3A2A1C; }
+.box-frame { left: 50%; transform: none; } /* centred by GSAP (xPercent/yPercent) */
+/* the sheet is shown whole (contain), so the HTML text sits on its printed panels */
+.sheet-frame { z-index: 11; left: 50%; transform: none; }
+.kit-copy {
+  position: absolute; z-index: 10;
+  right: clamp(1.25rem, 4vw, 4rem); top: 50%; transform: translateY(-50%);
+  width: min(25rem, 30vw); color: var(--ink);
+}
+.kit-copy h2 { font-size: clamp(2.2rem, 0.8rem + 3.4vw, 4.6rem); }
+.kit-copy p { margin-top: 1rem; color: #3D3426; }
+.sheet-steps { list-style: none; padding: 0; margin: 0; position: absolute; inset: 0; }
+.sheet-steps li { position: absolute; left: calc(var(--x) + 1.8%); width: calc(var(--w) - 3.6%); top: 19.5%; bottom: 19%; }
+.sheet-steps h3 {
+  font-variation-settings: "wdth" 112; font-weight: 750;
+  font-size: clamp(.95rem, .55rem + .9vw, 1.6rem); line-height: 1.15; color: #2A2620;
+  display: flex; gap: .5em; align-items: baseline;
+}
+.sheet-steps h3 span { font-variation-settings: "wdth" 125; font-weight: 800; font-size: 1.9em; line-height: 1; }
+.sheet-steps p {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  font-size: clamp(.9rem, .6rem + .6vw, 1.25rem); line-height: 1.35; color: #3F382C;
+}
+.tag {
+  position: absolute; left: 86.5%; top: 3%; rotate: 6deg;
+  width: clamp(6.5rem, 8.5vw, 9rem); height: clamp(16.2rem, 21.2vw, 22.5rem); box-sizing: border-box;
+  background: var(--tag-img) center / 100% 100% no-repeat;
+  display: grid; place-items: center; padding: 7.5rem 0 1.5rem;
+  color: #2A2620; text-decoration: none; text-align: center;
+  font-variation-settings: "wdth" 112; font-weight: 750; font-size: clamp(.8rem, .55rem + .45vw, 1.05rem); line-height: 1.2;
+  transform-origin: 50% 4%;
+}
+.tag span { padding-inline: .7rem; }
+.tag:hover, .tag:focus-visible { animation: swing 1.2s ease-out; }
+@keyframes swing { 20% { rotate: 7deg; } 45% { rotate: -5deg; } 70% { rotate: 2.5deg; } 100% { rotate: 0deg; } }
+
+
+footer.home-footer {
+  background: var(--kraft-deep); color: #C9B79C;
+  padding: 2.5rem var(--gutter); font-size: .95rem;
+  display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between;
+}
+footer.home-footer a { color: var(--dawn); }
+
+@media (prefers-reduced-motion: reduce) {
+  #factory, #human, #dawn, #kit { height: auto; margin-top: 0; }
+  .line-window { clip-path: none; position: relative; }
+  .stage { position: relative; }
+  .statement { position: static; opacity: 1; margin-block: 4rem; }
+}
+
+/* ---------- portrait screens: same scenes, the camera pans where a wide screen shows it all ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .kit-copy {
+    left: var(--gutter); right: var(--gutter); top: auto; bottom: 6svh;
+    transform: none; width: auto;
+    padding: 1.25rem 1.4rem; border-radius: 6px;
+    background: rgba(242, 238, 230, .9);
+  }
+  .sheet-steps h3 { font-size: 1.05rem; }
+  .sheet-steps p { font-size: 1rem; }
+  .tag { width: 6.5rem; height: 16.2rem; padding-top: 7rem; }
+}

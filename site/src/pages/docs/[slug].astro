@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from 'astro:content';
+import Docs from '../../layouts/Docs.astro';
+import { DOCS } from '../../data/site.mjs';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs');
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  // every doc must be listed in DOCS, and every listed doc must exist
+  const missing = DOCS.filter((d) => !byId.has(d.slug)).map((d) => d.slug);
+  const unlisted = entries.filter((e) => !DOCS.some((d) => d.slug === e.id)).map((e) => e.id);
+  if (missing.length || unlisted.length) throw new Error(`docs: missing ${missing} / not in DOCS: ${unlisted}`);
+  const titleOf = (body = '') => body.match(/^#\s+(.+)$/m)?.[1].trim() ?? 'Untitled';
+  const nav = DOCS.map((d) => ({ ...d, title: titleOf(byId.get(d.slug)!.body) }));
+  return nav.map((n, i) => ({
+    params: { slug: n.slug },
+    props: { entry: byId.get(n.slug)!, nav, prev: nav[i - 1], next: nav[i + 1] },
+  }));
+}
+
+const { entry, nav, prev, next } = Astro.props;
+const { Content, headings } = await render(entry);
+const title = nav.find((n) => n.slug === entry.id)!.title;
+---
+<Docs title={title} slug={entry.id} nav={nav} headings={headings} prev={prev} next={next}>
+  <Content />
+</Docs>

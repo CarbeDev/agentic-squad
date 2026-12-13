@@ -1,0 +1,28 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/base.css';
+
+interface Props { title: string; description: string; bodyClass?: string }
+const { title, description, bodyClass } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:image" content={new URL(`${base}img/hero-2.webp`, Astro.site)}>
+  <meta name="theme-color" content="#1C2230">
+  <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml">
+  <slot name="head" />
+</head>
+<body class={bodyClass}>
+  <slot />
+</body>
+</html>

@@ -1,0 +1,119 @@
+/* The docs: the same paper world as the home page, but quiet. Paper to read on,
+   a strip of night at the top, kraft for the margins. */
+body.docs { background: var(--paper); color: var(--ink); font-size: 1.0625rem; }
+
+.docs-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: .8rem var(--gutter);
+  background: var(--night-deep); color: var(--dawn);
+}
+.docs-brand {
+  font-variation-settings: "wdth" 125; font-weight: 700; color: var(--dawn); text-decoration: none;
+}
+.docs-search { flex: 1; max-width: 32rem; margin-left: auto; }
+.docs-gh { color: var(--dawn); font-weight: 600; text-decoration: none; }
+.docs-gh:hover, .docs-brand:hover { color: var(--window); }
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 46rem) minmax(10rem, 14rem);
+  gap: 3rem; justify-content: center;
+  padding: 3rem var(--gutter) 5rem;
+}
+.docs-nav, .docs-toc { position: sticky; top: 5rem; align-self: start; font-size: .95rem; }
+.docs-nav h2, .docs-toc h2 {
+  font-size: .95rem; font-weight: 700; font-variation-settings: "wdth" 112;
+  color: #7A5634; margin: 0 0 .5rem;
+}
+.docs-nav section + section { margin-top: 1.75rem; }
+.docs-nav ul, .docs-toc ul { list-style: none; padding: 0; }
+.docs-nav li a, .docs-toc li a {
+  display: block; padding: .3rem .75rem; margin-left: -.75rem;
+  color: #4A5263; text-decoration: none; border-left: 3px solid transparent;
+}
+.docs-nav li a:hover, .docs-toc li a:hover { color: var(--ink); }
+.docs-nav a[aria-current="page"] { color: var(--ink); font-weight: 650; border-left-color: var(--signal); }
+
+/* ---------- the page ---------- */
+.prose { line-height: 1.65; }
+.prose > * + * { margin-top: 1.1em; }
+.prose h1 {
+  font-variation-settings: "wdth" 125; font-weight: 800; letter-spacing: -.02em;
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem); line-height: 1;
+  margin-bottom: 1.5rem;
+}
+.prose h2 {
+  font-variation-settings: "wdth" 118; font-weight: 750; font-size: 1.6rem; line-height: 1.15;
+  margin-top: 2.75rem; padding-top: 1rem; border-top: 2px solid #E2D8C4;
+}
+.prose h3 { font-weight: 700; font-size: 1.2rem; margin-top: 2rem; }
+.prose a { color: #9A3A1F; text-underline-offset: .2em; }
+.prose a:hover { color: var(--signal); }
+.prose ul, .prose ol { padding-left: 1.4rem; }
+.prose li + li { margin-top: .35em; }
+.prose strong { font-weight: 700; }
+.prose :not(pre) > code {
+  font-size: .88em; padding: .1em .35em; border-radius: 3px;
+  background: #EAE0CC; color: #3A2A1C;
+}
+.prose pre {
+  position: relative; padding: 1.1rem 1.25rem; border-radius: 6px; overflow-x: auto;
+  font-size: .9rem; line-height: 1.55;
+  background: var(--night-deep) !important;
+}
+.prose pre .copy {
+  position: absolute; top: .5rem; right: .5rem;
+  font: inherit; font-size: .8rem; font-weight: 600;
+  padding: .25rem .6rem; border: 0; border-radius: 3px; cursor: pointer;
+  background: #3A4458; color: var(--dawn); opacity: .75;
+}
+.prose pre .copy:hover, .prose pre .copy:focus-visible { opacity: 1; }
+.prose table { width: 100%; border-collapse: collapse; font-size: .95rem; display: block; overflow-x: auto; }
+.prose th { text-align: left; font-weight: 700; border-bottom: 2px solid var(--ink); }
+.prose th, .prose td { padding: .55rem .75rem .55rem 0; vertical-align: top; }
+.prose td { border-bottom: 1px solid #E2D8C4; }
+.prose blockquote { border-left: 3px solid var(--kraft); padding-left: 1rem; color: #4A5263; }
+
+.docs-pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 4rem; }
+.docs-pager a {
+  flex: 1; max-width: 50%; padding: 1rem 1.25rem; border: 2px solid #E2D8C4; border-radius: 6px;
+  color: var(--ink); text-decoration: none; font-weight: 650;
+}
+.docs-pager a:hover { border-color: var(--kraft); }
+.docs-pager .next { text-align: right; }
+.docs-pager small { display: block; font-weight: 400; color: #6B7385; font-size: .85rem; }
+.docs-edit { margin-top: 1.5rem; font-size: .9rem; }
+.docs-edit a { color: #6B7385; }
+
+/* Pagefind, in the night bar */
+.docs-search {
+  --pagefind-ui-scale: .8;
+  --pagefind-ui-primary: var(--ink);
+  --pagefind-ui-text: var(--ink);
+  --pagefind-ui-background: var(--paper);
+  --pagefind-ui-border: #3A4458;
+  --pagefind-ui-tag: #EAE0CC;
+  --pagefind-ui-border-radius: 4px;
+  --pagefind-ui-font: var(--font);
+  position: relative;
+}
+.docs-search .pagefind-ui__drawer {
+  position: absolute; left: 0; right: 0; top: calc(100% + .4rem);
+  max-height: 70vh; overflow-y: auto;
+  background: var(--paper); padding: 0 1rem; border-radius: 6px;
+  box-shadow: 0 20px 40px rgba(0,0,0,.3);
+}
+
+@media (max-width: 70rem) {
+  .docs-grid { grid-template-columns: minmax(11rem, 13rem) minmax(0, 46rem); }
+  .docs-toc { display: none; }
+}
+@media (max-width: 48rem) {
+  .docs-bar { flex-wrap: wrap; gap: .75rem 1rem; }
+  .docs-search { order: 3; flex-basis: 100%; max-width: none; }
+  .docs-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2rem; }
+  .docs-nav { position: static; border-bottom: 2px solid #E2D8C4; padding-bottom: 1.25rem; }
+  .docs-nav section { display: inline-block; vertical-align: top; margin: 0 2rem 1rem 0; }
+  .docs-nav section + section { margin-top: 0; }
+}

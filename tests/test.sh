@@ -24,7 +24,7 @@ check "COMMON appended to roles" "grep -q 'Rules shared by the whole squad' '$TM
 check "foreman has no COMMON" "! grep -q 'Rules shared by the whole squad' '$TMP/out/bots/foreman/SOUL.md'"
 check "dev runs every project command" "grep -q 'pnpm install --frozen-lockfile && pnpm check && pnpm test && pnpm build' '$TMP/out/bots/dev/SOUL.md'"
 check "project policy wins over the default" "grep -q localStorage '$TMP/out/policy.yaml'"
-check "automations target the repo" "[ \$(grep -c 'yoanbernabeu/la-douloureuse' '$TMP/out/automations.yaml') -eq 10 ]"
+check "every precheck targets the repo" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert all(\"-R yoanbernabeu/la-douloureuse \" in a[\"precheck\"] for a in d[\"automations\"])' '$TMP/out/automations.yaml'"
 check "automations parse" "python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])); assert len(d[\"automations\"])==10' '$TMP/out/automations.yaml'"
 check "every automation's bot exists" "python3 -c 'import yaml,sys,os; d=yaml.safe_load(open(sys.argv[1])); assert all(os.path.isdir(os.path.join(sys.argv[2],a[\"bot\"])) for a in d[\"automations\"])' '$TMP/out/automations.yaml' '$TMP/out/bots'"
 
@@ -33,6 +33,16 @@ mkdir -p "$TMP/tpl"; cp -R "$KIT/templates/.factory" "$TMP/tpl/"
 check "template renders" "python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out2'"
 check "default policy used" "grep -q 'stored user data' '$TMP/out2/policy.yaml'"
 check "optional build step skipped cleanly" "sed -i.bak 's/^  build: .*/  build: \"\"/' '$TMP/tpl/.factory/project.yaml' && python3 '$KIT/squad/render.py' --project '$TMP/tpl' --out '$TMP/out3' && grep -q 'npm ci && npm run lint && npm test\`' '$TMP/out3/bots/dev/SOUL.md'"
+
+echo "Bot prefix"
+mkdir -p "$TMP/pre"; cp -R "$KIT/examples/la-douloureuse/.factory" "$TMP/pre/"
+printf 'bot_prefix: ld\n' >> "$TMP/pre/.factory/project.yaml"
+check "prefixed render succeeds" "python3 '$KIT/squad/render.py' --project '$TMP/pre' --out '$TMP/outp' | grep -q 'foreman: ld-foreman'"
+check "every bot is prefixed" "[ \$(ls -d '$TMP'/outp/bots/ld-*/ | wc -l) -eq 10 ]"
+check "automations target prefixed bots" "python3 -c 'import yaml,sys,os; d=yaml.safe_load(open(sys.argv[1])); assert all(a[\"bot\"].startswith(\"ld-\") and os.path.isdir(os.path.join(sys.argv[2],a[\"bot\"])) for a in d[\"automations\"])' '$TMP/outp/automations.yaml' '$TMP/outp/bots'"
+check "foreman skips itself by its prefixed name" "grep -q 'except \`ld-foreman\`' '$TMP/outp/bots/ld-foreman/SOUL.md'"
+sed -i.bak 's/^bot_prefix: ld/bot_prefix: \"Bad Prefix\"/' "$TMP/pre/.factory/project.yaml"
+check "rejects an invalid prefix" "! python3 '$KIT/squad/render.py' --project '$TMP/pre' --out '$TMP/outq'"
 
 echo "Render refuses a broken profile"
 mkdir -p "$TMP/bad/.factory"
@@ -57,6 +67,13 @@ commit() { # role, file
 }
 guard() { BASE="$BASE" HEAD="$(git rev-parse HEAD)" bash "$TMP/guard.sh"; }
 branch() { git checkout -q "$BASE" 2>/dev/null; git checkout -q -B "t$RANDOM"; }
+
+# The PR that adds the profile has none on its base: the guard falls back to the defaults.
+git checkout -q -b noprofile "$BASE"; git rm -rq .factory; git commit -qm "no profile"; NOPROF=$(git rev-parse HEAD)
+commit dev src/x.js; mkdir -p .factory; printf 'paths: {}\n' > .factory/project.yaml; git add -A; git commit -qm "add profile"
+check "PR adding the profile passes" "BASE=$NOPROF HEAD=\$(git rev-parse HEAD) bash '$TMP/guard.sh'"
+commit dev tests/x.test.js
+check "default lanes apply without a base profile" "! BASE=$NOPROF HEAD=\$(git rev-parse HEAD) bash '$TMP/guard.sh'"
 
 branch; commit spec docs/specs/1-a.md; commit tests tests/a.test.js; commit dev src/a.js
 check "allows each role in its lane" "guard"

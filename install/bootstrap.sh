@@ -90,6 +90,12 @@ if [ "$installed" != "$ORCA_VERSION" ]; then
 fi
 ln -sf /opt/orca-server/bin/orca-ide /usr/local/bin/orca-ide   # on Linux the CLI is orca-ide
 
+# gh-login.sh, copied next to this script, goes to the orca user's home (run there as that user).
+here="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$here/gh-login.sh" ]; then
+  install -o "$ORCA_USER" -g "$ORCA_USER" -m 0755 "$here/gh-login.sh" "/home/$ORCA_USER/gh-login.sh"
+fi
+
 # --- 6. Claude Code, for the orca user ---------------------------------------
 if ! as_orca 'command -v claude' >/dev/null 2>&1; then
   log "Claude Code"
@@ -131,6 +137,6 @@ log "Done"
 cat <<MSG
 Server ready on $ts_ip. Still to do, as the $ORCA_USER user (the install-squad skill walks you through it):
   - Claude account:  sudo -iu $ORCA_USER orca-ide account add --agent claude, then account select
-  - GitHub token:    sudo -iu $ORCA_USER bash gh-login.sh
+  - GitHub token:    sudo -iu $ORCA_USER bash ~/gh-login.sh <owner/repo>
   - Pair your Orca:  sudo -iu $ORCA_USER orca-ide pair --address $ts_ip
 MSG

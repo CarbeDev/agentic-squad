@@ -26,7 +26,8 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           # Read the lanes from the base branch: a PR cannot widen its own lane.
-          git show "$BASE:.factory/project.yaml" > /tmp/project.yaml
+          # The PR that adds the profile has none on its base: fall back to the defaults.
+          git show "$BASE:.factory/project.yaml" > /tmp/project.yaml 2>/dev/null || echo '{}' > /tmp/project.yaml
           specs=$(yq '.paths.specs // "specs/"' /tmp/project.yaml)
           tests=$(yq '.paths.tests // "tests/"' /tmp/project.yaml)
           protected=$(yq '(.paths.protected // [".github/", ".factory/"]) | join("|")' /tmp/project.yaml)

@@ -32,7 +32,9 @@ Ask in one message, with defaults:
 - the server: `user@host` and SSH port of an **Ubuntu 24.04** server they can reach as root
   (4 vCPU and 8 GB of RAM recommended; agents running in parallel need the memory);
 - the GitHub repo the squad will work on (`owner/name`);
-- the name of the server in Orca and in their tailnet (default `agentic-squad`).
+- the name of the server in Orca and in their tailnet (default `agentic-squad`);
+- whether this server will host other squads later. If so, set `bot_prefix` in the profile
+  (step 2): the bots become `<prefix>-foreman`, `<prefix>-po`... and never clash between projects.
 
 Then check the client side yourself and report:
 - `orca --version`: the Orca app must be the version pinned in `install/bootstrap.sh`
@@ -52,7 +54,7 @@ If not, draft it:
    deploy workflow, default branch, the language of its issues.
 2. Fill `templates/.factory/project.yaml` from what you found. Ask the user only what the code
    cannot tell: `owner` (how the bots address them), `language` (the language the bots write
-   in), `timezone`, and a short `context` paragraph if the README is thin.
+   in), `timezone`, `bot_prefix` (see step 1), and a short `context` paragraph if the README is thin.
 3. Copy `templates/.factory/policy.yaml` as is: tell the user it is theirs to edit.
 4. Add `templates/.github/workflows/factory-guard.yml` and the two issue templates
    (`templates/.github/ISSUE_TEMPLATE/`). If `support_label` is not `support`, update the
@@ -66,7 +68,8 @@ must succeed (it needs PyYAML; `uv run --no-project --with pyyaml python3 ...` w
 
 ## 3. The server
 
-Copy the scripts, then open a terminal for the bootstrap, because the first run prints a
+Copy both scripts side by side (the bootstrap installs `gh-login.sh` into the `orca` user's
+home for step 5), then open a terminal for the bootstrap, because the first run prints a
 Tailscale login link the user must open:
 
 ```sh
@@ -105,7 +108,7 @@ create it at https://github.com/settings/personal-access-tokens/new with:
 - Permissions: Contents, Issues, Pull requests: *Read and write*; Actions: *Read*;
 - an expiry date that suits them.
 
-Then open a terminal: `ssh -t -p <port> <user@host> 'sudo -iu orca bash gh-login.sh <repo>'`.
+Then open a terminal: `ssh -t -p <port> <user@host> 'sudo -iu orca bash ~/gh-login.sh <repo>'`.
 The token is typed there, never shown. Check with `ssh ... 'sudo -iu orca gh auth status'`.
 
 ## 6. The kit and the repo on the server
@@ -119,19 +122,20 @@ ssh -p <port> <user@host> "sudo -iu orca bash -lc 'mkdir -p ~/projects && { [ -d
 ssh -p <port> <user@host> "sudo -iu orca /home/orca/agentic-squad/squad/render.sh /home/orca/projects/<repo-name>"
 ```
 
-The last command must print "Rendered 10 bots…". It fails if `.factory/project.yaml` is not on
+The last command must print "Rendered 10 bots…" and the foreman's name: `foreman`, or
+`<prefix>-foreman` with a `bot_prefix`. Use that name below. It fails if `.factory/project.yaml` is not on
 the default branch yet: go back to step 2.
 
 ## 7. The foreman, then the squad
 
-1. Ask the user to create the first bot in Orca: **Bots → + → New bot**, name `foreman`,
+1. Ask the user to create the first bot in Orca: **Bots → + → New bot**, named exactly as the foreman's name from step 6,
    computer **`<name>`** (the server, not this computer), agent Claude → Create.
 2. Install its instructions: `ssh ... "sudo -iu orca /home/orca/agentic-squad/squad/apply.sh"`.
    It installs the foreman's SOUL and creates the labels. It ends with "bots to create first:"
    and exit code 2: that is expected, the foreman creates them next.
 3. Hand over:
    ```sh
-   orca orchestration send --on <name> --to bot:foreman --type handoff \
+   orca orchestration send --on <name> --to bot:<foreman-name> --type handoff \
      --subject "Build the squad" --body "Build the squad, as your SOUL.md says."
    ```
 4. The foreman offers 9 "Create bot" cards in Orca: the user accepts each one. The foreman then

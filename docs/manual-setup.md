@@ -26,7 +26,7 @@ name in Orca and Tailscale (`agentic-squad`), `<repo>` your repo (`owner/name`),
 
 | # | | Step |
 |---|---|---|
-| 3.1 | 🤖 | `scp -P <port> install/bootstrap.sh install/gh-login.sh <host>:` |
+| 3.1 | 🤖 | `scp -P <port> install/bootstrap.sh install/gh-login.sh <host>:` (side by side: the bootstrap installs `gh-login.sh` into `/home/orca`). |
 | 3.2 | 🤖 | `ssh -t -p <port> <host> 'TS_HOSTNAME=<name> NODE_MAJOR=24 bash bootstrap.sh'` (drop `NODE_MAJOR` if your project doesn't use Node; add `EXTRA_APT="..."` for other tools). |
 | 3.3 | ✋ | The script stops on a `https://login.tailscale.com/...` link: open it and approve the machine. To skip this, pass `TS_AUTHKEY=tskey-...`. |
 | 3.4 | 🤖 | Run the same command again. It installs the Orca service, bound to the Tailscale IP only, and prints that IP. |
@@ -45,7 +45,7 @@ name in Orca and Tailscale (`agentic-squad`), `<repo>` your repo (`owner/name`),
 | 5.1 | ✋ | Claude: `ssh -t -p <port> <host> 'sudo -iu orca orca-ide account add --agent claude'`, then sign in in your browser. |
 | 5.2 | 🤖 | **Select** that account: `sudo -iu orca orca-ide account list --agent claude`, then `sudo -iu orca orca-ide account select --agent claude --account <id>`. Without it, bots fail with "Claude isn't signed in". |
 | 5.3 | ✋ | GitHub: create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to **your repo only**, and permissions Contents, Issues, Pull requests: *Read and write*, Actions: *Read*. |
-| 5.4 | ✋ | `ssh -t -p <port> <host> 'sudo -iu orca bash gh-login.sh <repo>'` and paste the token. It is never displayed and never leaves the server. |
+| 5.4 | ✋ | `ssh -t -p <port> <host> 'sudo -iu orca bash ~/gh-login.sh <repo>'` and paste the token. It is never displayed and never leaves the server. |
 
 ## 6. The kit and the repo on the server
 
@@ -53,15 +53,15 @@ name in Orca and Tailscale (`agentic-squad`), `<repo>` your repo (`owner/name`),
 |---|---|---|
 | 6.1 | 🤖 | From the kit: `git archive --format=tar HEAD \| ssh -p <port> <host> 'mkdir -p /home/orca/agentic-squad && tar -x -C /home/orca/agentic-squad && chown -R orca:orca /home/orca/agentic-squad'` |
 | 6.2 | 🤖 | `sudo -iu orca bash -lc 'mkdir -p ~/projects && git clone https://github.com/<repo>.git ~/projects/<repo-name> && orca-ide repo add --path ~/projects/<repo-name>'` |
-| 6.3 | 🤖 | `sudo -iu orca /home/orca/agentic-squad/squad/render.sh /home/orca/projects/<repo-name>`: renders the squad into `~/.squad/`. |
+| 6.3 | 🤖 | `sudo -iu orca /home/orca/agentic-squad/squad/render.sh /home/orca/projects/<repo-name>`: renders the squad into `~/.squad/` and prints the foreman's name (`foreman`, or `<bot_prefix>-foreman`). |
 
 ## 7. The squad
 
 | # | | Step |
 |---|---|---|
-| 7.1 | ✋ | In Orca: Bots → + → New bot, name `foreman`, computer **`<name>`**, agent Claude → Create. |
+| 7.1 | ✋ | In Orca: Bots → + → New bot, named as the foreman's name from 6.3, computer **`<name>`**, agent Claude → Create. |
 | 7.2 | 🤖 | `sudo -iu orca /home/orca/agentic-squad/squad/apply.sh`: installs the foreman's instructions and the labels. Exit code 2 and "bots to create first" are expected here. |
-| 7.3 | ✋ | Tell the foreman "build the squad", in its chat or with `orca orchestration send --on <name> --to bot:foreman --type handoff --subject "Build the squad" --body "Build the squad, as your SOUL.md says."` |
+| 7.3 | ✋ | Tell the foreman "build the squad", in its chat or with `orca orchestration send --on <name> --to bot:<foreman-name> --type handoff --subject "Build the squad" --body "Build the squad, as your SOUL.md says."` |
 | 7.4 | ✋ | Accept the 9 "Create bot" cards. The foreman then installs every bot's instructions and creates the automations, and reports. |
 
 ## 8. First run

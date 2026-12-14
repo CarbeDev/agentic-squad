@@ -19,10 +19,12 @@ No agent or leadership role (including Alexandra, Sofia, or Thomas) can waive Fo
 - Explicitly classified `critical` operations
 - CarbeTech Factory control-plane self-modifications (`factory/`, `config/organization.yaml`, `config/policies.yaml`, `config/workflows.yaml`, `config/agents.yaml`, `install/`, `flake.nix`)
 
-## Artifact-Bound Verified Approvals
+## Artifact-Bound Verified Approvals & Stage Attestations
 
 - Approvals are represented as cryptographic HMAC-SHA256 `ApprovalAttestation` records bound to `(project_id, issue_number, pr_number, artifact_sha, approver_id, approver_role, scope, granted_at, expires_at)`.
-- **Automatic Invalidation:** If any commit is pushed to the PR after approval (changing `head_sha`), `PolicyEngine.verify_approval()` immediately rejects the approval with `approval_invalidated_artifact_changed`.
+- Code review (`code_review`), security review (`security_review`), and preview validation (`preview_validation`) are likewise recorded as signed SHA-bound `stage_attestations` — never hardcoded `True` at merge time.
+- **Fail-Closed Secret Enforcement:** Production CLI commands (`precheck`, `claim`, `tick`) require `CARBETECH_APPROVAL_SECRET` (minimum 32 characters) and refuse to start if unset or weak.
+- **Automatic Invalidation:** If any commit is pushed to the PR after approval or review (changing `head_sha`), both `PolicyEngine.verify_approval()` and `StateStore.has_valid_stage_attestation()` immediately reject the prior attestation.
 - **Untrusted Sources Rejected:** Approvals claiming source `github_comment`, `github_label`, `issue_body`, `commit_author`, or `llm_text` are unconditionally rejected.
 
 ## Acceptance Test & Lane Integrity

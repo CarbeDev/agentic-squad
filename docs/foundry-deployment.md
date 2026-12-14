@@ -57,6 +57,8 @@ services.carbetechFactory = {
 3. Create `/etc/carbetech-factory/runtime.env` (`chmod 0600`, owned by `orca:orca`) containing only non-committed runtime variables:
    ```ini
    CARBETECH_FOUNDER_GITHUB=<founder-github-login>
+   # Mandatory HMAC signing key for approvals & stage attestations (>= 32 chars; factory refuses to start without it):
+   CARBETECH_APPROVAL_SECRET=<openssl-rand-hex-32>
    # Optional Agora (Mattermost) incoming webhook:
    # AGORA_WEBHOOK_URL=https://agora.example.invalid/hooks/...
    ```

@@ -1,19 +1,19 @@
 """Core execution runtime for CarbeTech Factory.
 
 Connects registry, scheduler, state store, workflows, policy engine, commit guard,
-provider router, isolated Nix/bootstrap workspaces, deployment hooks, observability,
-and fault-tolerant notifications into a single cohesive production engine.
+provider router, isolated Nix/bootstrap git workspaces, deployment hooks,
+observability, and fault-tolerant notifications into a single production engine.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from pathlib import Path
 import time
 from typing import Any
 
 from factory.config import FactoryConfig, ProjectConfig
 from factory.deployment import DeploymentManager, DeploymentOutcome
-from factory.environment import WorkspaceManager
+from factory.environment import WorkspaceManager, push_workspace_branch
 from factory.github_adapter import GitHubClient, GitHubIssue, GitHubPullRequest
 from factory.guard import CommitRecord, evaluate_commits
 from factory.notifications import NotificationEvent, SafeNotificationDispatcher
@@ -22,6 +22,7 @@ from factory.policy import (
     ApprovalAttestation,
     PolicyDecision,
     PolicyEngine,
+    resolve_approval_secret,
     sanitize_untrusted_content,
 )
 from factory.providers import ProviderBackend, ProviderRouter
@@ -29,6 +30,14 @@ from factory.registry import ProjectRegistry
 from factory.scheduler import OrganizationScheduler, ScheduledTask
 from factory.state import ExecutionRecord, StateStore
 from factory.workflows import RiskDowngradeError, WorkflowEngine, escalate_risk
+
+
+STAGE_TO_ATTESTATION_TYPE = {
+    "review": "code_review",
+    "code_review": "code_review",
+    "security_review": "security_review",
+    "preview_validation": "preview_validation",
+}
 
 
 @dataclass(frozen=True)
@@ -59,16 +68,17 @@ class FactoryRuntime:
         state: StateStore | None = None,
         backend: ProviderBackend | None = None,
         notifier: SafeNotificationDispatcher | None = None,
-        approval_secret: str = "carbetech-local-attestation-key",
+        approval_secret: str | None = None,
         workspaces: WorkspaceManager | None = None,
         deployment_manager: DeploymentManager | None = None,
     ) -> None:
         self.config = config
         self.github = github
+        self._approval_secret = resolve_approval_secret(approval_secret)
         self.state = state or StateStore(config.resolve_path(config.runtime.state_db_path))
         self.registry = ProjectRegistry(config, state_store=self.state)
         self.workflows = WorkflowEngine(config)
-        self.policy = PolicyEngine(config, approval_secret=approval_secret)
+        self.policy = PolicyEngine(config, approval_secret=self._approval_secret)
         self.scheduler = OrganizationScheduler(
             config=config,
             registry=self.registry,
@@ -88,6 +98,34 @@ class FactoryRuntime:
         )
         self.metrics = MetricsCollector(config=config, state=self.state)
         self.notifier = notifier or SafeNotificationDispatcher()
+
+    def _transition_issue_stage(
+        self,
+        *,
+        project: ProjectConfig,
+        issue: GitHubIssue,
+        workflow_name: str,
+        current_stage_id: str,
+        next_stage_id: str,
+    ) -> None:
+        """Persist workflow stage transitions durably onto GitHub issue labels."""
+        to_remove = [
+            lbl for lbl in self.workflows.all_stage_labels(workflow_name) if lbl in issue.labels
+        ]
+        if to_remove:
+            self.github.remove_labels(project.repo, issue.number, to_remove)
+
+        if next_stage_id == "completed":
+            self.github.add_labels(project.repo, issue.number, ["factory:released"])
+        elif next_stage_id == "blocked":
+            self.github.add_labels(project.repo, issue.number, ["factory:blocked"])
+        elif next_stage_id == "failed":
+            self.github.add_labels(project.repo, issue.number, ["factory:failed"])
+        else:
+            next_labels = self.workflows.stage_labels_for(workflow_name, next_stage_id)
+            self.github.add_labels(project.repo, issue.number, next_labels)
+
+        issue.stage = next_stage_id
 
     def recover_abandoned(self, now: float | None = None) -> list[dict[str, Any]]:
         """Detect expired worker leases and transition them to bounded retry or escalation."""
@@ -159,6 +197,7 @@ class FactoryRuntime:
         stage = self.workflows.get_stage(workflow_name, task.stage)
         role = stage.role
         exec_id = task.lease.execution_id
+        branch_name = f"factory/{issue.number}-task"
 
         # Sanitize untrusted issue content — NEVER treated as authorization
         safe_body = sanitize_untrusted_content(issue.body or "", source_label="github_issue")
@@ -172,11 +211,14 @@ class FactoryRuntime:
         retry_state = self.state.get_retry_state(project.id, issue.number, stage.id)
         retry_count = retry_state.attempts if retry_state else 0
 
-        # Heartbeat before heavy work
         self.state.heartbeat(exec_id, self.config.scheduling.lease_ttl_seconds, now=ts_start)
 
-        with self.workspaces.ephemeral_workspace(execution_id=exec_id, project=project) as ws:
-            # 1. Special handling for human_approval stage
+        with self.workspaces.ephemeral_workspace(
+            execution_id=exec_id,
+            project=project,
+            branch_name=branch_name,
+        ) as ws:
+            # 1. Human approval gate stage
             if stage.requires_approval:
                 pr = self.github.get_pr_for_issue(project.repo, issue.number)
                 head_sha = pr.head_sha if pr else ""
@@ -238,12 +280,17 @@ class FactoryRuntime:
                         pr_number=pr.number if pr else None,
                     )
 
-                # Verified approval present -> advance to next stage
                 next_stage, _ = self.workflows.transition(
                     workflow_name=workflow_name, current_stage=stage.id, outcome="success"
                 )
-                issue.stage = next_stage
                 self.github.remove_labels(project.repo, issue.number, ["factory:needs-human"])
+                self._transition_issue_stage(
+                    project=project,
+                    issue=issue,
+                    workflow_name=workflow_name,
+                    current_stage_id=stage.id,
+                    next_stage_id=next_stage,
+                )
                 self.state.release_lease(exec_id, status="completed")
                 self.metrics.record(
                     ExecutionRecord(
@@ -282,7 +329,7 @@ class FactoryRuntime:
                     pr_number=pr.number if pr else None,
                 )
 
-            # 2. Special handling for CI / gatekeeper verification stage
+            # 2. CI / gatekeeper verification stage
             if stage.id == "ci":
                 pr = self.github.get_pr_for_issue(project.repo, issue.number)
                 if pr is None:
@@ -307,7 +354,13 @@ class FactoryRuntime:
                 )
                 if not guard_res.passed:
                     reasons = ", ".join(f"{v.file}:{v.reason}" for v in guard_res.violations)
-                    self.github.add_labels(project.repo, issue.number, ["factory:blocked"])
+                    self._transition_issue_stage(
+                        project=project,
+                        issue=issue,
+                        workflow_name=workflow_name,
+                        current_stage_id=stage.id,
+                        next_stage_id="blocked",
+                    )
                     self.state.mark_task_state(project.id, issue.number, stage.id, "blocked", reasons)
                     self.state.release_lease(exec_id, status="blocked")
                     return StageRunOutcome(
@@ -366,7 +419,13 @@ class FactoryRuntime:
                 next_stage, _ = self.workflows.transition(
                     workflow_name=workflow_name, current_stage=stage.id, outcome="success"
                 )
-                issue.stage = next_stage
+                self._transition_issue_stage(
+                    project=project,
+                    issue=issue,
+                    workflow_name=workflow_name,
+                    current_stage_id=stage.id,
+                    next_stage_id=next_stage,
+                )
                 self.state.release_lease(exec_id, status="completed")
                 self.metrics.record(
                     ExecutionRecord(
@@ -405,7 +464,7 @@ class FactoryRuntime:
                     pr_number=pr.number,
                 )
 
-            # 3. Special handling for merge / release / controlled_deployment stages
+            # 3. Merge / release / controlled_deployment stage
             if stage.id in ("merge", "release", "controlled_deployment"):
                 pr = self.github.get_pr_for_issue(project.repo, issue.number)
                 if pr is None:
@@ -429,6 +488,30 @@ class FactoryRuntime:
                     branch_name=pr.branch,
                 )
                 approval = self._latest_approval(project.id, issue.number)
+
+                # Verify cryptographic SHA-bound attestations for review / security / preview!
+                review_passed = self.state.has_valid_stage_attestation(
+                    project_id=project.id,
+                    issue_number=issue.number,
+                    stage_type="code_review",
+                    artifact_sha=pr.head_sha,
+                    secret_key=self._approval_secret,
+                )
+                security_review_passed = self.state.has_valid_stage_attestation(
+                    project_id=project.id,
+                    issue_number=issue.number,
+                    stage_type="security_review",
+                    artifact_sha=pr.head_sha,
+                    secret_key=self._approval_secret,
+                )
+                preview_validated = self.state.has_valid_stage_attestation(
+                    project_id=project.id,
+                    issue_number=issue.number,
+                    stage_type="preview_validation",
+                    artifact_sha=pr.head_sha,
+                    secret_key=self._approval_secret,
+                )
+
                 decision = self.policy.evaluate_merge(
                     project=project,
                     issue_number=issue.number,
@@ -439,9 +522,9 @@ class FactoryRuntime:
                     head_sha=pr.head_sha,
                     ci_passed=pr.ci_passed,
                     guard_passed=guard_res.passed,
-                    review_passed=True,
-                    security_review_passed=True,
-                    preview_validated=True,
+                    review_passed=review_passed,
+                    security_review_passed=security_review_passed,
+                    preview_validated=preview_validated,
                     domains=issue.sensitive_domains,
                     approval=approval,
                     now=ts_start,
@@ -487,19 +570,53 @@ class FactoryRuntime:
                         policy_decision=decision,
                     )
 
-                # Idempotent merge side effect — crash recovery will NEVER double-merge
+                # Two-phase merge idempotency reconciled against real GitHub PR state:
+                # 1) If GitHub already reports PR merged, reconcile & commit key without re-merging.
+                # 2) Otherwise mark `in_flight`, execute real merge, and commit key ONLY on success.
                 merge_key = f"merge:{project.id}:{issue.number}:{pr.number}:{pr.head_sha}"
-                already_merged, _ = self.state.check_or_record_side_effect(
-                    idem_key=merge_key,
-                    execution_id=exec_id,
-                    project_id=project.id,
-                    issue_number=issue.number,
-                    action="merge_pr",
-                    result={"pr_number": pr.number, "head_sha": pr.head_sha},
-                    now=ts_start,
-                )
-                if not already_merged:
-                    self.github.merge_pr(project.repo, pr.number)
+                if pr.state == "merged":
+                    self.state.begin_side_effect(
+                        idem_key=merge_key,
+                        execution_id=exec_id,
+                        project_id=project.id,
+                        issue_number=issue.number,
+                        action="merge_pr",
+                        now=ts_start,
+                    )
+                    self.state.commit_side_effect(
+                        idem_key=merge_key,
+                        result={"pr_number": pr.number, "head_sha": pr.head_sha, "reconciled": True},
+                    )
+                else:
+                    self.state.begin_side_effect(
+                        idem_key=merge_key,
+                        execution_id=exec_id,
+                        project_id=project.id,
+                        issue_number=issue.number,
+                        action="merge_pr",
+                        now=ts_start,
+                    )
+                    merged_ok = self.github.merge_pr(project.repo, pr.number)
+                    if not merged_ok:
+                        self.state.release_lease(exec_id, status="failed")
+                        return StageRunOutcome(
+                            execution_id=exec_id,
+                            project_id=project.id,
+                            issue_number=issue.number,
+                            workflow=workflow_name,
+                            stage=stage.id,
+                            role=role,
+                            status="failed",
+                            next_stage="blocked",
+                            reason="github_merge_failed",
+                            pr_number=pr.number,
+                            merged=False,
+                            policy_decision=decision,
+                        )
+                    self.state.commit_side_effect(
+                        idem_key=merge_key,
+                        result={"pr_number": pr.number, "head_sha": pr.head_sha, "reconciled": False},
+                    )
 
                 dep_outcome: DeploymentOutcome | None = None
                 if execute_production_deploy:
@@ -542,9 +659,14 @@ class FactoryRuntime:
                 next_stage, _ = self.workflows.transition(
                     workflow_name=workflow_name, current_stage=stage.id, outcome="success"
                 )
-                issue.stage = next_stage
+                self._transition_issue_stage(
+                    project=project,
+                    issue=issue,
+                    workflow_name=workflow_name,
+                    current_stage_id=stage.id,
+                    next_stage_id=next_stage,
+                )
                 if next_stage == "completed":
-                    self.github.add_labels(project.repo, issue.number, ["factory:released"])
                     self.github.close_issue(project.repo, issue.number, reason="completed")
 
                 completed_ts = time.time() if now is None else ts_start + 0.2
@@ -617,6 +739,7 @@ class FactoryRuntime:
                 try:
                     new_risk = escalate_risk(task.selection.risk_level, res.proposed_risk, actor_role=role)
                     issue.declared_risk = new_risk
+                    self.github.add_labels(project.repo, issue.number, [f"risk:{new_risk}"])
                 except RiskDowngradeError as exc:
                     self.state.release_lease(exec_id, status="blocked")
                     return StageRunOutcome(
@@ -710,25 +833,36 @@ class FactoryRuntime:
                         reason=err,
                     )
 
-            # Record commits/PR updates idempotently and run programmatic commit guard immediately!
+            # Record commits/PR updates idempotently and enforce commit guard BEFORE pushing!
             pr: GitHubPullRequest | None = self.github.get_pr_for_issue(project.repo, issue.number)
-            if res.changed_files:
-                commit_role = res.commit_role or role
-                commit = CommitRecord(
-                    sha="",
-                    role=commit_role,
-                    subject=res.commit_subject or f"{commit_role}: update for #{issue.number}",
-                    files=res.changed_files,
+            if res.changed_files or res.commits:
+                commits_to_check = (
+                    list(res.commits)
+                    if res.commits
+                    else [
+                        CommitRecord(
+                            sha=res.head_sha,
+                            role=res.commit_role or role,
+                            subject=res.commit_subject or f"{role}: update for #{issue.number}",
+                            files=res.changed_files,
+                        )
+                    ]
                 )
                 guard_res = evaluate_commits(
-                    [commit],
+                    commits_to_check,
                     project=project,
                     config=self.config,
-                    branch_name=f"factory/{issue.number}-task",
+                    branch_name=branch_name,
                 )
                 if not guard_res.passed:
                     reasons = ", ".join(f"{v.file}:{v.reason}" for v in guard_res.violations)
-                    self.github.add_labels(project.repo, issue.number, ["factory:blocked"])
+                    self._transition_issue_stage(
+                        project=project,
+                        issue=issue,
+                        workflow_name=workflow_name,
+                        current_stage_id=stage.id,
+                        next_stage_id="blocked",
+                    )
                     self.state.mark_task_state(project.id, issue.number, stage.id, "blocked", reasons)
                     self.state.release_lease(exec_id, status="blocked")
                     self.metrics.record(
@@ -767,40 +901,79 @@ class FactoryRuntime:
                         reason=f"guard_violation:{reasons}",
                     )
 
-                pr_key = f"pr_update:{project.id}:{issue.number}:{stage.id}:{','.join(res.changed_files)}"
+                # If executing in a real git workspace, push verified branch to origin before opening/updating PR
+                if (ws / ".git").exists() and res.head_sha:
+                    pushed_ok = push_workspace_branch(ws, branch_name)
+                    if not pushed_ok:
+                        self.state.release_lease(exec_id, status="failed")
+                        return StageRunOutcome(
+                            execution_id=exec_id,
+                            project_id=project.id,
+                            issue_number=issue.number,
+                            workflow=workflow_name,
+                            stage=stage.id,
+                            role=role,
+                            status="failed",
+                            next_stage=stage.on_failure,
+                            reason=f"git_push_failed:{branch_name}",
+                        )
+
+                pr_key = f"pr_update:{project.id}:{issue.number}:{stage.id}:{res.head_sha or ','.join(res.changed_files)}"
                 already_pushed, _ = self.state.check_or_record_side_effect(
                     idem_key=pr_key,
                     execution_id=exec_id,
                     project_id=project.id,
                     issue_number=issue.number,
                     action="create_or_update_pr",
-                    result={"files": list(res.changed_files)},
+                    result={"files": list(res.changed_files), "head_sha": res.head_sha},
                     now=ts_start,
                 )
                 if not already_pushed:
                     pr = self.github.create_or_update_pr(
                         project.repo,
                         issue_number=issue.number,
-                        branch=f"factory/{issue.number}-task",
+                        branch=branch_name,
                         base_branch=project.default_branch,
                         title=f"{issue.title} (#{issue.number})",
                         body=f"Closes #{issue.number}\n\nWorkflow: `{workflow_name}`",
                         changed_files=list(res.changed_files),
                         diff_lines=res.diff_lines,
-                        commit=commit,
+                        commit=commits_to_check[-1],
                         draft=(role != "dev"),
                         ci_passed=True,
                     )
 
-            # Transition workflow stage idempotently
+            # Record verifiable SHA-bound stage attestations for review / security / preview!
             transition_outcome = "reject" if res.review_verdict == "reject" else "success"
+            attestation_type = STAGE_TO_ATTESTATION_TYPE.get(stage.id)
+            if attestation_type and pr is not None and pr.head_sha:
+                self.state.record_stage_attestation(
+                    project_id=project.id,
+                    issue_number=issue.number,
+                    stage_type=attestation_type,
+                    artifact_sha=pr.head_sha,
+                    execution_id=exec_id,
+                    role=role,
+                    outcome="passed" if transition_outcome == "success" else "failed",
+                    secret_key=self._approval_secret,
+                    now=ts_start,
+                )
+
+            # Transition workflow stage durably on GitHub labels!
             next_stage, escalated = self.workflows.transition(
                 workflow_name=workflow_name,
                 current_stage=stage.id,
                 outcome=transition_outcome,
                 loop_count=retry_count,
             )
-            issue.stage = next_stage
+            self._transition_issue_stage(
+                project=project,
+                issue=issue,
+                workflow_name=workflow_name,
+                current_stage_id=stage.id,
+                next_stage_id=next_stage,
+            )
+
             comment_key = f"comment:{project.id}:{issue.number}:{stage.id}:{next_stage}"
             already_commented, _ = self.state.check_or_record_side_effect(
                 idem_key=comment_key,
@@ -861,8 +1034,22 @@ class FactoryRuntime:
                 pr_number=pr.number if pr else None,
             )
 
-    def tick(self, *, max_workers: int | None = None, run_validation: bool = False, now: float | None = None) -> list[StageRunOutcome]:
-        """Run one full recovery + multi-project scheduling + execution tick."""
+    def tick(
+        self,
+        *,
+        max_workers: int | None = None,
+        run_validation: bool = False,
+        now: float | None = None,
+    ) -> list[StageRunOutcome]:
+        """Run one recovery + multi-project scheduling + parallel execution tick."""
         self.recover_abandoned(now=now)
         tasks = self.scheduler.schedule_batch(max_workers=max_workers, now=now)
-        return [self.execute_stage(t, run_validation=run_validation, now=now) for t in tasks]
+        if len(tasks) <= 1:
+            return [self.execute_stage(t, run_validation=run_validation, now=now) for t in tasks]
+
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            futures = [
+                pool.submit(self.execute_stage, t, run_validation=run_validation, now=now)
+                for t in tasks
+            ]
+            return [f.result() for f in futures]

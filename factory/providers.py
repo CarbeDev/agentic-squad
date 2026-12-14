@@ -5,6 +5,12 @@ role-level provider/model/effort/timeout/attempt/cost/fallback configuration
 and project overrides.
 
 Guarantees:
+  - `OrcaCliBackend` executes inside the workspace's sanitized environment
+    (stripping ambient secrets) and wraps execution with `nix develop` when
+    the target repository provides a `flake.nix`.
+  - After Orca finishes, `OrcaCliBackend` inspects the real git workspace
+    (`git rev-list`, `git diff --numstat`, commit trailers) and returns the
+    actual `changed_files`, `diff_lines`, `commits`, and `head_sha`.
   - Quota exhaustion triggers pause + cooldown + authorized fallback selection,
     or explicit escalation when no provider is available.
   - Provider failures NEVER silently bypass quality gates or approval policies.
@@ -13,11 +19,21 @@ Guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
+import shutil
 import subprocess
 import time
 from typing import Any, Callable, Protocol
 
 from factory.config import FactoryConfig, ProjectConfig
+from factory.environment import (
+    build_sanitized_env,
+    git_head_sha,
+    inspect_workspace_git_changes,
+    redact_secrets,
+    wrap_command_for_environment,
+)
+from factory.guard import CommitRecord
 from factory.state import StateStore
 
 
@@ -72,6 +88,8 @@ class ExecutionResult:
     diff_lines: int = 0
     commit_subject: str = ""
     commit_role: str = ""
+    commits: tuple[CommitRecord, ...] = field(default_factory=tuple)
+    head_sha: str = ""
     review_verdict: str = "approve"  # approve | reject
     proposed_risk: str | None = None
     failure_reason: str = ""
@@ -83,6 +101,7 @@ class ExecutionResult:
     cost_usd: float | None = None
     cost_status: str = "unknown"   # actual | estimated | unknown
     fallback_used: bool = False
+    used_nix: bool = False
 
 
 class ProviderBackend(Protocol):
@@ -90,7 +109,7 @@ class ProviderBackend(Protocol):
 
 
 class OrcaCliBackend:
-    """Executes workers via Orca's native CLI (`orca-ide`).
+    """Executes workers via Orca's native CLI (`orca-ide`) with Nix & env isolation and git inspection.
 
     Limitations (explicitly documented):
       - Actual token/cost reporting depends on the underlying CLI / Orca version;
@@ -100,9 +119,16 @@ class OrcaCliBackend:
         Orca agent or CLI bridge on Foundry.
     """
 
-    def __init__(self, orca_binary: str = "orca-ide", provider_meta: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        orca_binary: str = "orca-ide",
+        provider_meta: dict[str, Any] | None = None,
+        *,
+        nix_enabled: bool = True,
+    ) -> None:
         self._orca = orca_binary
         self._meta = provider_meta or {}
+        self._nix_enabled = nix_enabled
 
     def build_command(self, request: ExecutionRequest) -> list[str]:
         meta = self._meta.get(request.spec.provider) or {}
@@ -126,10 +152,30 @@ class OrcaCliBackend:
         return cmd
 
     def execute(self, request: ExecutionRequest) -> ExecutionResult:
-        cmd = self.build_command(request)
+        ws = Path(request.workspace_path)
+        base_sha = git_head_sha(ws)
+        raw_cmd = self.build_command(request)
+        nix_ok = self._nix_enabled and (shutil.which("nix") is not None)
+        argv, used_nix = wrap_command_for_environment(
+            raw_cmd,
+            workspace=ws,
+            project=request.project,
+            nix_available=nix_ok,
+        )
+        sanitized_env = build_sanitized_env(
+            request.project,
+            extra_env={
+                "FACTORY_ROLE": request.role,
+                "FACTORY_WORKFLOW": request.workflow,
+                "FACTORY_STAGE": request.stage,
+                "FACTORY_EXECUTION_ID": request.execution_id,
+            },
+        )
         try:
             proc = subprocess.run(
-                cmd,
+                argv,
+                cwd=str(ws) if ws.is_dir() else None,
+                env=sanitized_env,
                 capture_output=True,
                 text=True,
                 timeout=request.timeout_seconds,
@@ -140,6 +186,7 @@ class OrcaCliBackend:
                 provider=request.spec.provider,
                 model=request.spec.model,
                 failure_reason=f"timeout_after_{request.timeout_seconds}s",
+                used_nix=used_nix,
             )
         except FileNotFoundError:
             return ExecutionResult(
@@ -147,9 +194,10 @@ class OrcaCliBackend:
                 provider=request.spec.provider,
                 model=request.spec.model,
                 failure_reason=f"orca_binary_not_found:{self._orca}",
+                used_nix=used_nix,
             )
 
-        combined = f"{proc.stdout}\n{proc.stderr}".strip()
+        combined = redact_secrets(f"{proc.stdout}\n{proc.stderr}".strip())
         lower = combined.lower()
         if proc.returncode != 0 and any(
             marker in lower for marker in ("rate limit", "quota exceeded", "429", "insufficient_quota", "usage limit")
@@ -161,6 +209,7 @@ class OrcaCliBackend:
                 output=combined,
                 failure_reason="provider_quota_exhausted",
                 quota_exhausted=True,
+                used_nix=used_nix,
             )
 
         if proc.returncode != 0:
@@ -170,15 +219,34 @@ class OrcaCliBackend:
                 model=request.spec.model,
                 output=combined,
                 failure_reason=f"orca_exit_{proc.returncode}",
+                used_nix=used_nix,
             )
+
+        # Inspect real git artifacts produced by the agent in the isolated workspace
+        git_changes = inspect_workspace_git_changes(ws, base_sha=base_sha, default_role=request.role)
+        last_commit = git_changes.commits[-1] if git_changes.commits else None
+
+        # Detect explicit rejection markers from review roles
+        review_verdict = "approve"
+        if request.role in ("review", "spec-review", "security-review", "visual-review"):
+            if any(marker in lower for marker in ("changes requested", "fixes needed", "verdict: reject", "security_block")):
+                review_verdict = "reject"
 
         return ExecutionResult(
             success=True,
             provider=request.spec.provider,
             model=request.spec.model,
             output=combined,
+            changed_files=git_changes.changed_files,
+            diff_lines=git_changes.diff_lines,
+            commit_subject=last_commit.subject if last_commit else "",
+            commit_role=last_commit.role if last_commit else request.role,
+            commits=git_changes.commits,
+            head_sha=git_changes.head_sha,
+            review_verdict=review_verdict,
             usage_source="unknown",
             cost_status="unknown",
+            used_nix=used_nix,
         )
 
 
@@ -194,7 +262,6 @@ class MockProviderBackend:
         if self._handler is not None:
             return self._handler(request)
 
-        # Default deterministic stage-aware simulation
         role = request.role
         if role == "spec":
             files = (f"{request.project.paths.specs}{request.issue_number}-spec.md",)
@@ -279,6 +346,7 @@ class ProviderRouter:
         self._backend: ProviderBackend = backend or OrcaCliBackend(
             orca_binary=config.runtime.orca_binary,
             provider_meta=self._providers_meta,
+            nix_enabled=config.runtime.nix_enabled,
         )
 
     def resolve_role_config(self, role: str, project: ProjectConfig) -> RoleAgentConfig:
@@ -373,6 +441,8 @@ class ProviderRouter:
                     diff_lines=res.diff_lines,
                     commit_subject=res.commit_subject,
                     commit_role=res.commit_role,
+                    commits=res.commits,
+                    head_sha=res.head_sha,
                     review_verdict=res.review_verdict,
                     proposed_risk=res.proposed_risk,
                     failure_reason=res.failure_reason,
@@ -384,10 +454,10 @@ class ProviderRouter:
                     cost_usd=res.cost_usd,
                     cost_status=res.cost_status,
                     fallback_used=True,
+                    used_nix=res.used_nix,
                 )
             return res
 
-        # All configured providers are quota-exhausted: pause & escalate (NEVER bypass gates!)
         return ExecutionResult(
             success=False,
             provider=rcfg.primary.provider,

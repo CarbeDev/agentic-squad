@@ -33,6 +33,7 @@ from factory.workflows import WorkflowEngine
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = REPO_ROOT / "config"
+TEST_SECRET = "test-environment-ops-secret-0123456789abcdef"
 
 
 def test_scheduler_fairness_and_starvation_prevention(tmp_path: Path):
@@ -40,7 +41,7 @@ def test_scheduler_fairness_and_starvation_prevention(tmp_path: Path):
     state = StateStore(tmp_path / "state.db")
     reg = ProjectRegistry(cfg, state_store=state)
     wf = WorkflowEngine(cfg)
-    pol = PolicyEngine(cfg)
+    pol = PolicyEngine(cfg, approval_secret=TEST_SECRET)
     gh = InMemoryGitHubClient()
     sched = OrganizationScheduler(config=cfg, registry=reg, state=state, workflows=wf, policy=pol, github=gh)
 
@@ -67,7 +68,7 @@ def test_scheduler_dependency_awareness_intra_and_cross_project(tmp_path: Path):
     state = StateStore(tmp_path / "state.db")
     reg = ProjectRegistry(cfg, state_store=state)
     wf = WorkflowEngine(cfg)
-    pol = PolicyEngine(cfg)
+    pol = PolicyEngine(cfg, approval_secret=TEST_SECRET)
     gh = InMemoryGitHubClient()
     sched = OrganizationScheduler(config=cfg, registry=reg, state=state, workflows=wf, policy=pol, github=gh)
 
@@ -312,7 +313,7 @@ def test_orca_native_precheck_claim_and_rendered_automations(tmp_path: Path):
     state = StateStore(tmp_path / "orca_sched.db")
     reg = ProjectRegistry(cfg, state_store=state)
     wf = WorkflowEngine(cfg)
-    pol = PolicyEngine(cfg)
+    pol = PolicyEngine(cfg, approval_secret=TEST_SECRET)
     gh = InMemoryGitHubClient()
     sched = OrganizationScheduler(config=cfg, registry=reg, state=state, workflows=wf, policy=pol, github=gh)
 

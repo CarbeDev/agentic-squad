@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import secrets
 import sys
 import tempfile
 
@@ -19,7 +20,7 @@ from factory.notifications import (
 )
 from factory.observability import MetricsCollector
 from factory.organization import Organization
-from factory.policy import create_verified_approval
+from factory.policy import create_verified_approval, resolve_approval_secret
 from factory.providers import MockProviderBackend
 from factory.registry import ProjectRegistry
 from factory.render_org import render_organization
@@ -166,8 +167,9 @@ def _cmd_report(args: argparse.Namespace) -> int:
 def _cmd_precheck(args: argparse.Namespace) -> int:
     """Orca automation precheck: exit 0 iff eligible work exists for `--role`."""
     cfg = load_factory_config(args.config)
+    secret = resolve_approval_secret()
     github = GhCliGitHubClient()
-    runtime = FactoryRuntime(config=cfg, github=github)
+    runtime = FactoryRuntime(config=cfg, github=github, approval_secret=secret)
     # Recover expired leases opportunistically before checking eligibility
     runtime.recover_abandoned()
 
@@ -187,8 +189,9 @@ def _cmd_precheck(args: argparse.Namespace) -> int:
 def _cmd_claim(args: argparse.Namespace) -> int:
     """Atomically claim the next fair eligible task for an Orca bot role."""
     cfg = load_factory_config(args.config)
+    secret = resolve_approval_secret()
     github = GhCliGitHubClient()
-    runtime = FactoryRuntime(config=cfg, github=github)
+    runtime = FactoryRuntime(config=cfg, github=github, approval_secret=secret)
     runtime.recover_abandoned()
 
     task = runtime.scheduler.claim_next(worker_id=args.worker_id, role=args.role)
@@ -233,8 +236,9 @@ def _cmd_release(args: argparse.Namespace) -> int:
 
 def _cmd_tick(args: argparse.Namespace) -> int:
     cfg = load_factory_config(args.config)
+    secret = resolve_approval_secret()
     github = GhCliGitHubClient()
-    runtime = FactoryRuntime(config=cfg, github=github)
+    runtime = FactoryRuntime(config=cfg, github=github, approval_secret=secret)
     outcomes = runtime.tick(max_workers=args.max_workers, run_validation=args.validate_workspaces)
     print(json.dumps([o.__dict__ for o in outcomes], indent=2, default=str))
     return 0
@@ -248,7 +252,7 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         state = StateStore(td_path / "factory.db")
         github = InMemoryGitHubClient()
         notifier = SafeNotificationDispatcher([ConsoleNotificationAdapter()])
-        secret = "demo-founder-attestation-secret"
+        secret = secrets.token_hex(32)
 
         runtime = FactoryRuntime(
             config=cfg,

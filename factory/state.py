@@ -15,6 +15,8 @@ execution-plane guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import hmac
 import json
 from pathlib import Path
 import sqlite3
@@ -113,8 +115,22 @@ class StateStore:
                     project_id TEXT NOT NULL,
                     issue_number INTEGER NOT NULL,
                     action TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'committed',
                     created_at REAL NOT NULL,
                     result_json TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS stage_attestations (
+                    project_id TEXT NOT NULL,
+                    issue_number INTEGER NOT NULL,
+                    stage_type TEXT NOT NULL,
+                    artifact_sha TEXT NOT NULL,
+                    execution_id TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    outcome TEXT NOT NULL,
+                    recorded_at REAL NOT NULL,
+                    signature TEXT NOT NULL,
+                    PRIMARY KEY (project_id, issue_number, stage_type, artifact_sha)
                 );
 
                 CREATE TABLE IF NOT EXISTS retries (
@@ -206,6 +222,9 @@ class StateStore:
                 );
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(idempotency_keys)").fetchall()}
+            if "status" not in cols:
+                conn.execute("ALTER TABLE idempotency_keys ADD COLUMN status TEXT NOT NULL DEFAULT 'committed'")
 
     # --- Emergency stop & project pause controls -----------------------------
 
@@ -553,7 +572,63 @@ class StateStore:
             )
             conn.execute("COMMIT")
 
-    # --- Idempotency ledger (no duplicate side effects on recovery) ----------
+    # --- Idempotency ledger (two-phase with GitHub reconciliation) -----------
+
+    def begin_side_effect(
+        self,
+        *,
+        idem_key: str,
+        execution_id: str,
+        project_id: str,
+        issue_number: int,
+        action: str,
+        now: float | None = None,
+    ) -> str:
+        """Mark a side effect as `in_flight` before executing the external mutation.
+
+        Returns the prior status if the key already exists (`'committed'` or `'in_flight'`),
+        or `'new'` if newly inserted as `'in_flight'`.
+        """
+        ts = time.time() if now is None else now
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT status FROM idempotency_keys WHERE idem_key = ?", (idem_key,)
+            ).fetchone()
+            if row:
+                status = str(row["status"])
+                conn.execute("COMMIT")
+                return status
+            conn.execute(
+                """
+                INSERT INTO idempotency_keys (idem_key, execution_id, project_id, issue_number, action, status, created_at, result_json)
+                VALUES (?, ?, ?, ?, ?, 'in_flight', ?, '{}')
+                """,
+                (idem_key, execution_id, project_id, issue_number, action, ts),
+            )
+            conn.execute("COMMIT")
+            return "new"
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def commit_side_effect(self, *, idem_key: str, result: dict[str, Any]) -> None:
+        """Mark a side effect as `committed` ONLY after external mutation succeeded (or reconciled)."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "UPDATE idempotency_keys SET status = 'committed', result_json = ? WHERE idem_key = ?",
+                (json.dumps(result), idem_key),
+            )
+            conn.execute("COMMIT")
+
+    def get_side_effect_status(self, idem_key: str) -> str | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT status FROM idempotency_keys WHERE idem_key = ?", (idem_key,)).fetchone()
+            return str(row["status"]) if row else None
 
     def check_or_record_side_effect(
         self,
@@ -566,21 +641,22 @@ class StateStore:
         result: dict[str, Any],
         now: float | None = None,
     ) -> tuple[bool, dict[str, Any]]:
-        """Atomically record a side effect. Returns (already_executed, stored_result)."""
+        """Atomically record a side effect. Returns (already_committed, stored_result)."""
         ts = time.time() if now is None else now
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
-                "SELECT result_json FROM idempotency_keys WHERE idem_key = ?", (idem_key,)
+                "SELECT status, result_json FROM idempotency_keys WHERE idem_key = ?", (idem_key,)
             ).fetchone()
-            if row:
+            if row and row["status"] == "committed":
                 conn.execute("COMMIT")
                 return True, json.loads(row["result_json"])
             conn.execute(
                 """
-                INSERT INTO idempotency_keys (idem_key, execution_id, project_id, issue_number, action, created_at, result_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO idempotency_keys
+                (idem_key, execution_id, project_id, issue_number, action, status, created_at, result_json)
+                VALUES (?, ?, ?, ?, ?, 'committed', ?, ?)
                 """,
                 (idem_key, execution_id, project_id, issue_number, action, ts, json.dumps(result)),
             )
@@ -594,8 +670,98 @@ class StateStore:
 
     def has_side_effect(self, idem_key: str) -> bool:
         with self._connect() as conn:
-            row = conn.execute("SELECT 1 FROM idempotency_keys WHERE idem_key = ?", (idem_key,)).fetchone()
+            row = conn.execute(
+                "SELECT 1 FROM idempotency_keys WHERE idem_key = ? AND status = 'committed'", (idem_key,)
+            ).fetchone()
             return row is not None
+
+    # --- Verifiable SHA-bound stage attestations -----------------------------
+
+    @staticmethod
+    def _stage_attestation_sig(
+        *,
+        secret_key: str,
+        project_id: str,
+        issue_number: int,
+        stage_type: str,
+        artifact_sha: str,
+        role: str,
+        outcome: str,
+    ) -> str:
+        payload = f"stage|{project_id}|{issue_number}|{stage_type}|{artifact_sha}|{role}|{outcome}".encode("utf-8")
+        return hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+    def record_stage_attestation(
+        self,
+        *,
+        project_id: str,
+        issue_number: int,
+        stage_type: str,
+        artifact_sha: str,
+        execution_id: str,
+        role: str,
+        outcome: str,
+        secret_key: str,
+        now: float | None = None,
+    ) -> None:
+        """Persist a signed stage verification bound to an exact PR commit SHA."""
+        if not artifact_sha:
+            return
+        ts = time.time() if now is None else now
+        sig = self._stage_attestation_sig(
+            secret_key=secret_key,
+            project_id=project_id,
+            issue_number=issue_number,
+            stage_type=stage_type,
+            artifact_sha=artifact_sha,
+            role=role,
+            outcome=outcome,
+        )
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO stage_attestations (
+                    project_id, issue_number, stage_type, artifact_sha,
+                    execution_id, role, outcome, recorded_at, signature
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (project_id, issue_number, stage_type, artifact_sha, execution_id, role, outcome, ts, sig),
+            )
+            conn.execute("COMMIT")
+
+    def has_valid_stage_attestation(
+        self,
+        *,
+        project_id: str,
+        issue_number: int,
+        stage_type: str,
+        artifact_sha: str,
+        secret_key: str,
+    ) -> bool:
+        """Verify that `stage_type` passed on THIS exact `artifact_sha` with valid HMAC signature."""
+        if not artifact_sha:
+            return False
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT role, outcome, signature FROM stage_attestations
+                WHERE project_id = ? AND issue_number = ? AND stage_type = ? AND artifact_sha = ?
+                """,
+                (project_id, issue_number, stage_type, artifact_sha),
+            ).fetchone()
+            if not row or row["outcome"] != "passed":
+                return False
+            expected = self._stage_attestation_sig(
+                secret_key=secret_key,
+                project_id=project_id,
+                issue_number=issue_number,
+                stage_type=stage_type,
+                artifact_sha=artifact_sha,
+                role=row["role"],
+                outcome=row["outcome"],
+            )
+            return hmac.compare_digest(str(row["signature"]), expected)
 
     # --- Provider quota cooldowns --------------------------------------------
 

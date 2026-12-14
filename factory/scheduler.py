@@ -148,7 +148,8 @@ class OrganizationScheduler:
                     sensitive_domains=issue.sensitive_domains,
                     touched_paths=issue.touched_paths,
                 )
-                stage_id = issue.stage or selection.initial_stage
+                stage_from_labels = self._workflows.resolve_stage_from_labels(selection.workflow, issue.labels)
+                stage_id = stage_from_labels or issue.stage or selection.initial_stage
                 if stage_id in ("completed", "blocked", "failed"):
                     continue
                 stage = self._workflows.get_stage(selection.workflow, stage_id)

@@ -101,6 +101,44 @@ class WorkflowEngine:
                 return stage
         raise WorkflowError(f"Workflow {workflow_name!r} has no stage {stage_id!r}")
 
+    def stage_labels_for(self, workflow_name: str, stage_id: str) -> list[str]:
+        """Return the GitHub labels representing a workflow stage (canonical + legacy label)."""
+        stage = self.get_stage(workflow_name, stage_id)
+        labels = [f"factory:stage:{stage.id}"]
+        if stage.label and stage.label not in labels:
+            labels.append(stage.label)
+        return labels
+
+    def all_stage_labels(self, workflow_name: str) -> list[str]:
+        """Return all stage labels used by a workflow so transitions can clear previous ones cleanly."""
+        labels: list[str] = []
+        for stage in self.get_stages(workflow_name):
+            for lbl in (f"factory:stage:{stage.id}", stage.label):
+                if lbl and lbl not in labels:
+                    labels.append(lbl)
+        return labels
+
+    def resolve_stage_from_labels(self, workflow_name: str, labels: list[str] | tuple[str, ...]) -> str | None:
+        """Resolve the current workflow stage strictly from GitHub issue labels.
+
+        Checks exact `factory:stage:<stage_id>` labels first (unambiguous across all
+        workflows), then falls back to matching each stage's configured `label`.
+        """
+        stages = self.get_stages(workflow_name)
+        valid_ids = {s.id for s in stages}
+        label_set = {l.strip() for l in labels}
+
+        for lbl in labels:
+            if lbl.startswith("factory:stage:"):
+                candidate = lbl[len("factory:stage:") :].strip()
+                if candidate in valid_ids:
+                    return candidate
+
+        for stage in stages:
+            if stage.label in label_set:
+                return stage.id
+        return None
+
     def select_workflow(
         self,
         *,

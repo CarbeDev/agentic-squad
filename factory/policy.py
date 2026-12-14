@@ -21,11 +21,40 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 import hashlib
 import hmac
+import os
 import re
 import time
 from typing import Any
 
-from factory.config import FactoryConfig, ProjectConfig, RISK_ORDER
+from factory.config import ConfigError, FactoryConfig, ProjectConfig, RISK_ORDER
+
+
+APPROVAL_SECRET_ENV_VAR = "CARBETECH_APPROVAL_SECRET"
+MIN_APPROVAL_SECRET_LEN = 32
+
+
+class ConfigurationSecurityError(ConfigError):
+    """Raised when mandatory production security configuration is missing or weak."""
+
+
+def resolve_approval_secret(
+    explicit: str | None = None,
+    *,
+    env_var: str = APPROVAL_SECRET_ENV_VAR,
+) -> str:
+    """Resolve and validate the HMAC approval signing secret (fail-closed in production)."""
+    secret = (explicit if explicit is not None else os.environ.get(env_var, "")).strip()
+    if not secret:
+        raise ConfigurationSecurityError(
+            f"Missing mandatory approval signing secret: set {env_var} (>= {MIN_APPROVAL_SECRET_LEN} chars) "
+            "or pass approval_secret explicitly."
+        )
+    if len(secret) < MIN_APPROVAL_SECRET_LEN:
+        raise ConfigurationSecurityError(
+            f"Approval signing secret in {env_var} is too short ({len(secret)} chars); "
+            f"at least {MIN_APPROVAL_SECRET_LEN} characters are required."
+        )
+    return secret
 
 
 UNTRUSTED_APPROVAL_SOURCES = frozenset(
@@ -208,10 +237,10 @@ def _match_path(path: str, pattern: str) -> bool:
 class PolicyEngine:
     """Programmatic governance engine enforcing CarbeTech Factory policies."""
 
-    def __init__(self, config: FactoryConfig, approval_secret: str = "carbetech-local-attestation-key") -> None:
+    def __init__(self, config: FactoryConfig, approval_secret: str | None = None) -> None:
         self._config = config
         self._policies = config.policies
-        self._approval_secret = approval_secret
+        self._approval_secret = resolve_approval_secret(approval_secret)
 
     # --- Role-based access control (deny-by-default) -------------------------
 

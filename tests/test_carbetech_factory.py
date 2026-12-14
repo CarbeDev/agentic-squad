@@ -34,7 +34,7 @@ from factory.workflows import RiskDowngradeError, escalate_risk
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = REPO_ROOT / "config"
-TEST_SECRET = "test-founder-secret-key"
+TEST_SECRET = "test-founder-secret-key-0123456789abcdef"
 
 
 def _make_runtime(

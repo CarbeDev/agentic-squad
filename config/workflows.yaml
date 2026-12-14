@@ -90,7 +90,7 @@ workflows:
 
   bug-fix:
     description: "Bug reproduction, regression test authorship, fix, review, CI, and merge."
-    default_risk: medium
+    default_risk: low
     max_allowed_risk: high
     allow_auto_merge: true          # Only when risk=low and policy permits
     require_regression_test: true

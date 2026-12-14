@@ -38,7 +38,7 @@ CarbeTech Factory is a **modular monolith** built in Python 3 + Bash + YAML on t
 | `factory/config.py` | Declarative YAML loader, schema validation, env expansion, full config reconstruction |
 | `factory/registry.py` | Multi-project registry, runtime pause/resume overlay, self-management identification |
 | `factory/state.py` | Small durable SQLite execution-state store (atomic `BEGIN IMMEDIATE` claims, TTL leases, heartbeats, crash recovery, idempotency ledger, retry/backoff, quota cooldowns, verified approvals, execution telemetry, event dedup). Never duplicates GitHub's product backlog |
-| `factory/scheduler.py` | Organization-wide dynamic worker allocation across projects enforcing global/per-project concurrency, priority + anti-starvation aging, cross-project dependencies, budget limits, pause, and emergency stop |
+| `factory/scheduler.py` | Organization-wide dynamic worker selection & atomic claiming invoked natively by Orca automations (`precheck` / `claim`) or batch `tick`, enforcing global/per-project concurrency, priority + anti-starvation aging, cross-project dependencies, budget limits, pause, and emergency stop |
 | `factory/workflows.py` | Declarative state machine for `fast-track`, `bug-fix`, `feature`, `critical`, and `incident`; policy-driven selection; monotonic risk escalation; authorized incident mitigation allowlist |
 | `factory/policy.py` | External, deny-by-default governance engine: role RBAC, protected paths, mandatory Founder triggers, HMAC SHA-bound approval verification & invalidation on artifact change, untrusted-input isolation, self-management restrictions |
 | `factory/guard.py` | Programmatic commit-lane, acceptance-test integrity, and policy-path verifier (also runnable in CI via `carbetech-policy-guard.yml`) |

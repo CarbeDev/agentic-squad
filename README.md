@@ -85,7 +85,11 @@ bash tests/test.sh && pytest -v
 | `python3 -m factory policy-check --base-ref <sha> --head-ref HEAD` | Programmatically verify commit lanes, acceptance-test integrity, and protected paths (CI-ready) |
 | `python3 -m factory metrics --export-burnary out.jsonl` | Print org/project metrics and export Burnary-compatible JSONL |
 | `python3 -m factory report [--notify]` | Generate Alexandra's daily engineering report (optionally post to Agora) |
-| `python3 -m factory tick --config config` | Run one live recovery + multi-project scheduling + execution tick |
+| `python3 -m factory precheck --config config --role <role>` | Orca automation precheck: exits 0 only when fair, policy-eligible work exists for `<role>` (recovers expired leases) |
+| `python3 -m factory claim --config config --role <role> --worker-id <id>` | Atomically claim the next fair eligible task for an Orca bot role and emit target project/issue JSON |
+| `python3 -m factory heartbeat --execution-id <id>` | Renew an active worker lease TTL during long Orca runs |
+| `python3 -m factory release --execution-id <id> --status completed` | Release an active worker lease after stage completion |
+| `python3 -m factory tick --config config` | Optional batch scheduling & execution cycle (alternative to native Orca automations) |
 | `python3 -m factory demo --config config` | Run deterministic multi-project end-to-end demonstration |
 
 ---

@@ -39,15 +39,25 @@ in
       description = "Secret environment file provisioned by Bedrock (e.g. sops-nix/agenix) containing AGORA_WEBHOOK_URL, approval key, etc.";
     };
 
+    enableSystemdTick = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Optional fallback systemd tick timer. Leave false when Orca automations drive execution natively via `carbetech-factory precheck` / `claim`.";
+    };
+
     tickInterval = lib.mkOption {
       type = lib.types.str;
       default = "2min";
-      description = "Interval between organization-wide scheduler ticks.";
+      description = "Interval between organization-wide scheduler ticks when enableSystemdTick is true.";
     };
   };
 
   config = lib.mkIf cfg.enable {
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+    # Expose `carbetech-factory` globally so Orca automations can call
+    # `carbetech-factory precheck` / `claim` / `heartbeat` / `release` natively.
+    environment.systemPackages = [ cfg.package ];
 
     users.users.${cfg.user} = {
       isNormalUser = true;
@@ -59,8 +69,8 @@ in
       "d ${cfg.stateDir} 0750 ${cfg.user} ${cfg.user} -"
     ];
 
-    systemd.services.carbetech-factory-tick = {
-      description = "CarbeTech Factory organization-wide scheduling tick";
+    systemd.services.carbetech-factory-tick = lib.mkIf cfg.enableSystemdTick {
+      description = "CarbeTech Factory organization-wide scheduling tick (optional fallback)";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       serviceConfig = {
@@ -77,7 +87,7 @@ in
       };
     };
 
-    systemd.timers.carbetech-factory-tick = {
+    systemd.timers.carbetech-factory-tick = lib.mkIf cfg.enableSystemdTick {
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnBootSec = "1min";

@@ -11,6 +11,16 @@ For factory self-management safety:
 - Development of the factory's next version MUST occur in separate ephemeral workspaces and pull requests.
 - Agents are strictly prohibited from deploying changes to the active Foundry factory runtime (`self_management.allow_self_deploy: false`).
 
+## Primary Scheduling Model: Native Orca Automations
+
+On Foundry, **Orca automations** (`automations.yaml` rendered by `carbetech-factory render`) drive all bot wakeups natively — no separate daemon or systemd tick timer is required.
+
+Each shared role automation runs a zero-LLM-cost `precheck`:
+```bash
+carbetech-factory precheck --config config --role <role>
+```
+`precheck` opportunistically recovers expired leases and exits `0` **only** when eligible work exists for `<role>` across all active projects after enforcing global/per-project concurrency limits, fairness/anti-starvation scoring, cross-project dependencies, budget caps, project pause state, provider quota cooldowns, and emergency stop. When Orca wakes the bot, the bot runs `carbetech-factory claim --role <role>` to acquire an atomic SQLite lease, executes its work, renews long leases with `heartbeat`, and finishes with `release`.
+
 ## Option A: Declarative NixOS / Bedrock Integration (Recommended)
 
 Reference the example module at [install/foundry/foundry-module.nix](../install/foundry/foundry-module.nix) from Bedrock:
@@ -29,31 +39,28 @@ services.carbetechFactory = {
   stateDir = "/var/lib/carbetech-factory";
   # Provisioned by sops-nix / agenix in Bedrock — NEVER committed to git
   environmentFile = config.sops.secrets."carbetech-factory-env".path;
-  tickInterval = "2min";
+  # Orca automations trigger `carbetech-factory precheck`/`claim` natively (no systemd tick needed)
+  enableSystemdTick = false;
 };
 ```
 
-## Option B: Ubuntu 24.04 Host with Bootstrap + Systemd Units
+## Option B: Ubuntu 24.04 Host with Bootstrap + Orca Automations
 
 1. Provision Orca, Tailscale, `gh`, and Nix on Foundry using `install/bootstrap.sh`:
    ```bash
    TS_HOSTNAME=foundry INSTALL_NIX=1 bash install/bootstrap.sh
    ```
-2. Check out CarbeTech Factory into `/srv/carbetech-factory` and create `/etc/carbetech-factory/runtime.env` (`chmod 0600`, owned by `orca:orca`) containing only non-committed runtime variables:
+2. Check out CarbeTech Factory into `/srv/carbetech-factory`, render the shared Orca bots and automations, and register them in Orca:
+   ```bash
+   sudo -iu orca carbetech-factory render --config /srv/carbetech-factory/config --out /home/orca/.squad-org
+   ```
+3. Create `/etc/carbetech-factory/runtime.env` (`chmod 0600`, owned by `orca:orca`) containing only non-committed runtime variables:
    ```ini
    CARBETECH_FOUNDER_GITHUB=<founder-github-login>
    # Optional Agora (Mattermost) incoming webhook:
    # AGORA_WEBHOOK_URL=https://agora.example.invalid/hooks/...
    ```
-3. Install the provided systemd units from `install/foundry/`:
-   - `carbetech-factory.service` & `carbetech-factory-tick.timer` (scheduler tick every 2 minutes)
-   - `carbetech-factory-report.service` & `carbetech-factory-report.timer` (Alexandra's weekday 18:00 Europe/Paris report)
-4. Enable and verify:
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now carbetech-factory-tick.timer carbetech-factory-report.timer
-   sudo -iu orca carbetech-factory status --config /srv/carbetech-factory/config
-   ```
+4. *(Optional)* If you want headless batch scheduling or scheduled daily reporting outside Orca automations, systemd units are also provided in `install/foundry/` (`carbetech-factory-tick.timer` and `carbetech-factory-report.timer`).
 
 ## Emergency Operations on Foundry
 

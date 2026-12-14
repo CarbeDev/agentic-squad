@@ -183,46 +183,113 @@ def render_organization(config: FactoryConfig, *, repo_root: Path, out_dir: Path
         )
         rendered_bots.append(role)
 
-    # 3. Write organization-wide labels & scheduled Orca automations
+    # 3. Write organization-wide labels & native Orca automations.
+    # Orca automations drive every wakeup natively; each automation's `precheck`
+    # invokes `carbetech-factory precheck --role <role>` (zero LLM cost) so
+    # global/per-project concurrency, fairness, dependencies, budgets, pauses,
+    # emergency stop, and stale-lease recovery are enforced deterministically
+    # BEFORE an Orca bot ever wakes up.
     (out / "labels.yaml").write_text(
         yaml.safe_dump({"labels": ORG_LABELS}, sort_keys=False),
         encoding="utf-8",
     )
+
+    worker_schedules = {
+        "discovery": ("*/5 * * * *", "Reproduce bugs & triage opportunities"),
+        "spec": ("*/3 * * * *", "Author or update specifications"),
+        "spec-review": ("*/3 * * * *", "Review specifications in fresh context"),
+        "tests": ("*/3 * * * *", "Author failing acceptance/regression tests"),
+        "dev": ("*/2 * * * *", "Implement code in isolated project workspace"),
+        "review": ("*/3 * * * *", "Independent code review"),
+        "security-review": ("*/3 * * * *", "Independent security review"),
+        "visual-review": ("*/5 * * * *", "Preview environment validation"),
+        "gatekeeper": ("*/2 * * * *", "Programmatic CI & policy gate evaluation"),
+        "release": ("*/3 * * * *", "Merge, version, release, and controlled deploy"),
+        "ops": ("*/2 * * * *", "Incident investigation & authorized mitigation"),
+    }
+
+    automation_entries: list[dict[str, Any]] = [
+        # Leadership scheduled automations (invoked on demand / schedule, not always-on daemons)
+        {
+            "bot": "alexandra",
+            "name": "Daily Engineering Report",
+            "trigger": (config.notifications.get("agora") or {}).get("daily_report_cron", "0 18 * * 1-5"),
+            "provider": (roles_cfg.get("alexandra") or {}).get("provider", "claude"),
+            "model": (roles_cfg.get("alexandra") or {}).get("model", "claude-opus-4-5"),
+            "precheck": "true",
+            "prompt": (
+                "Run `carbetech-factory report --config config --notify` and summarize completed work, "
+                "WIP, blockers, quality concerns, costs, and decisions requiring Kevin."
+            ),
+        },
+        {
+            "bot": "alexandra",
+            "name": "Architecture Review & Severity Triage",
+            "trigger": "*/3 * * * *",
+            "provider": (roles_cfg.get("alexandra") or {}).get("provider", "claude"),
+            "model": (roles_cfg.get("alexandra") or {}).get("model", "claude-opus-4-5"),
+            "precheck": "carbetech-factory precheck --config config --role alexandra",
+            "prompt": (
+                "Claim the next assigned leadership task with `carbetech-factory claim --config config "
+                "--role alexandra --worker-id orca-alexandra`, complete the stage per your SOUL.md, "
+                "then release the lease with `carbetech-factory release`."
+            ),
+        },
+        {
+            "bot": "sofia",
+            "name": "Portfolio Backlog Refinement",
+            "trigger": "*/5 * * * *",
+            "provider": (roles_cfg.get("sofia") or {}).get("provider", "claude"),
+            "model": (roles_cfg.get("sofia") or {}).get("model", "claude-sonnet-4-5"),
+            "precheck": "carbetech-factory precheck --config config --role sofia",
+            "prompt": (
+                "Claim the next refinement task with `carbetech-factory claim --config config "
+                "--role sofia --worker-id orca-sofia`, refine acceptance criteria per your SOUL.md, "
+                "and release the lease with `carbetech-factory release`."
+            ),
+        },
+        {
+            "bot": "thomas",
+            "name": "Quality & Flaky Failure Audit",
+            "trigger": "0 10 * * 1-5",
+            "provider": (roles_cfg.get("thomas") or {}).get("provider", "codex"),
+            "model": (roles_cfg.get("thomas") or {}).get("model", "gpt-5-codex"),
+            "precheck": "carbetech-factory status --config config --json | grep -q '\"blocked_tasks\"'",
+            "prompt": (
+                "Audit recurring failures, acceptance test integrity, and release readiness across "
+                "active CarbeTech projects per your SOUL.md."
+            ),
+        },
+    ]
+
+    # Shared dynamic execution worker automations (one automation per role across ALL projects)
+    for role in EXECUTION_WORKER_ROLES:
+        role_cfg = {**defaults_cfg, **(roles_cfg.get(role) or {})}
+        cron, title = worker_schedules.get(role, ("*/3 * * * *", f"Run {role} stage"))
+        automation_entries.append(
+            {
+                "bot": role,
+                "name": title,
+                "trigger": cron,
+                "provider": role_cfg.get("provider", "claude"),
+                "model": role_cfg.get("model", "claude-sonnet-4-5"),
+                "precheck": f"carbetech-factory precheck --config config --role {role}",
+                "prompt": (
+                    f"Eligible work is ready for role `{role}`. First run "
+                    f"`carbetech-factory claim --config config --role {role} --worker-id orca-{role}` "
+                    f"to acquire an atomic lease and target project/issue JSON. Execute the stage in an "
+                    f"isolated workspace following your SOUL.md, renew long runs via `carbetech-factory heartbeat`, "
+                    f"and finish by calling `carbetech-factory release --execution-id <id> --status completed`."
+                ),
+            }
+        )
 
     automations = {
         "defaults": {
             "runs_in": "new",
             "timezone": config.organization.get("timezone", "Europe/Paris"),
         },
-        "automations": [
-            {
-                "bot": "alexandra",
-                "name": "Daily Engineering Report",
-                "trigger": (config.notifications.get("agora") or {}).get("daily_report_cron", "0 18 * * 1-5"),
-                "provider": (roles_cfg.get("alexandra") or {}).get("provider", "claude"),
-                "model": (roles_cfg.get("alexandra") or {}).get("model", "claude-opus-4-5"),
-                "precheck": "true",
-                "prompt": "Generate the daily CarbeTech Factory engineering report from structured telemetry and highlight any blockers or decisions requiring Kevin.",
-            },
-            {
-                "bot": "thomas",
-                "name": "Quality & Flaky Failure Audit",
-                "trigger": "0 10 * * 1-5",
-                "provider": (roles_cfg.get("thomas") or {}).get("provider", "codex"),
-                "model": (roles_cfg.get("thomas") or {}).get("model", "gpt-5-codex"),
-                "precheck": "python3 -m factory status --config config --json | grep -q '\"blocked_tasks\"'",
-                "prompt": "Audit recurring failures, acceptance test integrity, and release readiness across active CarbeTech projects.",
-            },
-            {
-                "bot": "sofia",
-                "name": "Portfolio Backlog Refinement",
-                "trigger": "*/15 * * * *",
-                "provider": (roles_cfg.get("sofia") or {}).get("provider", "claude"),
-                "model": (roles_cfg.get("sofia") or {}).get("model", "claude-sonnet-4-5"),
-                "precheck": "python3 -m factory status --config config --json | grep -q '\"active_projects\"'",
-                "prompt": "Review incoming factory:intake issues across registered projects, refine acceptance criteria, and prioritize the backlog.",
-            },
-        ],
+        "automations": automation_entries,
     }
     (out / "automations.yaml").write_text(
         yaml.safe_dump(automations, sort_keys=False, width=200),

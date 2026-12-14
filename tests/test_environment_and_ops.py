@@ -302,3 +302,49 @@ def test_event_ingestion_deduplication_and_critical_escalation(tmp_path: Path):
     assert len(mem_notif.events) == 1
     issue = gh.get_issue(reg.get("sentinel").repo, results[0].issue_number)
     assert 'authorization="NEVER"' in issue.body
+
+
+def test_orca_native_precheck_claim_and_rendered_automations(tmp_path: Path):
+    import yaml
+    from factory.render_org import render_organization
+
+    cfg = load_factory_config(CONFIG_DIR)
+    state = StateStore(tmp_path / "orca_sched.db")
+    reg = ProjectRegistry(cfg, state_store=state)
+    wf = WorkflowEngine(cfg)
+    pol = PolicyEngine(cfg)
+    gh = InMemoryGitHubClient()
+    sched = OrganizationScheduler(config=cfg, registry=reg, state=state, workflows=wf, policy=pol, github=gh)
+
+    hailing = reg.get("hailing")
+    # Fast-track issue starts at `development` (role `dev`), not `tests`
+    gh.create_issue(hailing.repo, title="Fix docs link", body="docs", issue_type="docs", declared_risk="low")
+
+    ok_tests, _ = sched.has_eligible_work(role="tests")
+    assert ok_tests is False
+    ok_dev, summary = sched.has_eligible_work(role="dev")
+    assert ok_dev is True
+    assert summary is not None and summary["project_id"] == "hailing" and summary["role"] == "dev"
+
+    # Atomic claim by Orca `dev` bot succeeds once; second concurrent Orca run cannot claim it
+    claimed = sched.claim_next(worker_id="orca-dev-1", role="dev")
+    assert claimed is not None and claimed.role == "dev"
+    assert sched.claim_next(worker_id="orca-dev-2", role="dev") is None
+
+    # Lease heartbeat & release work cleanly
+    assert state.heartbeat(claimed.lease.execution_id, 900) is True
+    assert state.release_lease(claimed.lease.execution_id, status="completed") is True
+
+    # Rendered Orca automations cover every shared worker role + leadership and wire `precheck` & `claim`
+    out_dir = tmp_path / "rendered"
+    render_organization(cfg, repo_root=REPO_ROOT, out_dir=out_dir)
+    auto_data = yaml.safe_load((out_dir / "automations.yaml").read_text(encoding="utf-8"))
+    autos = auto_data["automations"]
+    worker_autos = {a["bot"]: a for a in autos if "--role " in a["precheck"]}
+    for expected_role in ("alexandra", "sofia", "discovery", "spec", "spec-review", "tests", "dev", "review", "security-review", "visual-review", "gatekeeper", "release", "ops"):
+        assert expected_role in worker_autos, f"Missing Orca automation for role {expected_role}"
+        assert f"carbetech-factory precheck --config config --role {expected_role}" in worker_autos[expected_role]["precheck"]
+        assert f"carbetech-factory claim --config config --role {expected_role}" in worker_autos[expected_role]["prompt"]
+        assert worker_autos[expected_role]["provider"]
+        assert worker_autos[expected_role]["model"]
+

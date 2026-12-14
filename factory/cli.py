@@ -163,6 +163,74 @@ def _cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_precheck(args: argparse.Namespace) -> int:
+    """Orca automation precheck: exit 0 iff eligible work exists for `--role`."""
+    cfg = load_factory_config(args.config)
+    github = GhCliGitHubClient()
+    runtime = FactoryRuntime(config=cfg, github=github)
+    # Recover expired leases opportunistically before checking eligibility
+    runtime.recover_abandoned()
+
+    # Check if all configured providers for this role are currently quota-exhausted
+    role_cfg = runtime.providers.resolve_role_config(args.role, next(iter(cfg.projects.values())))
+    all_specs = (role_cfg.primary,) + role_cfg.fallbacks
+    if all(runtime.state.is_provider_exhausted(s.provider) for s in all_specs):
+        return 1
+
+    has_work, summary = runtime.scheduler.has_eligible_work(role=args.role)
+    if not has_work or summary is None:
+        return 1
+    print(json.dumps(summary))
+    return 0
+
+
+def _cmd_claim(args: argparse.Namespace) -> int:
+    """Atomically claim the next fair eligible task for an Orca bot role."""
+    cfg = load_factory_config(args.config)
+    github = GhCliGitHubClient()
+    runtime = FactoryRuntime(config=cfg, github=github)
+    runtime.recover_abandoned()
+
+    task = runtime.scheduler.claim_next(worker_id=args.worker_id, role=args.role)
+    if task is None:
+        return 1
+
+    rcfg = runtime.providers.resolve_role_config(task.role, task.project)
+    payload = {
+        "execution_id": task.lease.execution_id,
+        "project_id": task.project.id,
+        "repo": task.project.repo,
+        "issue_number": task.issue.number,
+        "issue_title": task.issue.title,
+        "workflow": task.selection.workflow,
+        "risk_level": task.selection.risk_level,
+        "stage": task.stage,
+        "role": task.role,
+        "provider": rcfg.primary.provider,
+        "model": rcfg.primary.model,
+        "reasoning_effort": rcfg.primary.reasoning_effort,
+        "lease_expires_at": task.lease.expires_at,
+        "use_nix": task.project.environment.use_nix,
+        "bootstrap_command": task.project.environment.bootstrap_command,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def _cmd_heartbeat(args: argparse.Namespace) -> int:
+    cfg = load_factory_config(args.config)
+    state = StateStore(cfg.resolve_path(cfg.runtime.state_db_path))
+    ok = state.heartbeat(args.execution_id, cfg.scheduling.lease_ttl_seconds)
+    return 0 if ok else 1
+
+
+def _cmd_release(args: argparse.Namespace) -> int:
+    cfg = load_factory_config(args.config)
+    state = StateStore(cfg.resolve_path(cfg.runtime.state_db_path))
+    ok = state.release_lease(args.execution_id, status=args.status)
+    return 0 if ok else 1
+
+
 def _cmd_tick(args: argparse.Namespace) -> int:
     cfg = load_factory_config(args.config)
     github = GhCliGitHubClient()
@@ -377,6 +445,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_rep.add_argument("--config", default="config")
     p_rep.add_argument("--notify", action="store_true")
     p_rep.set_defaults(func=_cmd_report)
+
+    p_pre = sub.add_parser("precheck", help="Orca automation precheck (exit 0 iff eligible work exists for role)")
+    p_pre.add_argument("--config", default="config")
+    p_pre.add_argument("--role", required=True)
+    p_pre.set_defaults(func=_cmd_precheck)
+
+    p_clm = sub.add_parser("claim", help="Atomically claim the next fair eligible task for an Orca bot role")
+    p_clm.add_argument("--config", default="config")
+    p_clm.add_argument("--role", required=True)
+    p_clm.add_argument("--worker-id", default="orca-worker")
+    p_clm.set_defaults(func=_cmd_claim)
+
+    p_hb = sub.add_parser("heartbeat", help="Renew an active worker execution lease")
+    p_hb.add_argument("--config", default="config")
+    p_hb.add_argument("--execution-id", required=True)
+    p_hb.set_defaults(func=_cmd_heartbeat)
+
+    p_rel = sub.add_parser("release", help="Release an active worker execution lease")
+    p_rel.add_argument("--config", default="config")
+    p_rel.add_argument("--execution-id", required=True)
+    p_rel.add_argument("--status", default="completed", choices=["completed", "failed", "blocked"])
+    p_rel.set_defaults(func=_cmd_release)
 
     p_tick = sub.add_parser("tick", help="Run one live scheduling & execution cycle")
     p_tick.add_argument("--config", default="config")

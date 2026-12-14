@@ -94,10 +94,22 @@ class OrganizationScheduler:
         fairness_penalty = project_active * 25.0 + dispatch_counts.get(project.id, 0) * 2.0
         return base_priority + aging_bonus - fairness_penalty
 
-    def discover_candidates(self, now: float | None = None) -> list[tuple[float, ProjectConfig, GitHubIssue, WorkflowSelection, str, str]]:
-        """Discover all eligible tasks across active projects without claiming them."""
+    def discover_candidates(
+        self,
+        now: float | None = None,
+        *,
+        role: str | None = None,
+    ) -> list[tuple[float, ProjectConfig, GitHubIssue, WorkflowSelection, str, str]]:
+        """Discover all eligible tasks across active projects without claiming them.
+
+        When `role` is provided (e.g., from an Orca bot automation precheck),
+        only candidates whose current workflow stage targets that role are returned.
+        """
         ts = time.time() if now is None else now
         if self._config.scheduling.emergency_stop or self._state.is_emergency_stopped():
+            return []
+
+        if len(self._state.active_leases(now=ts)) >= self._config.scheduling.global_max_concurrency:
             return []
 
         org_spent = self._state.daily_cost_usd(now=ts)
@@ -140,6 +152,8 @@ class OrganizationScheduler:
                 if stage_id in ("completed", "blocked", "failed"):
                     continue
                 stage = self._workflows.get_stage(selection.workflow, stage_id)
+                if role is not None and stage.role != role:
+                    continue
 
                 retry = self._state.get_retry_state(project.id, issue.number, stage.id)
                 if retry:
@@ -160,18 +174,46 @@ class OrganizationScheduler:
         candidates.sort(key=lambda c: (-c[0], c[2].created_at, c[1].id, c[2].number))
         return candidates
 
-    def claim_next(self, *, worker_id: str, now: float | None = None) -> ScheduledTask | None:
+    def has_eligible_work(
+        self,
+        *,
+        role: str | None = None,
+        now: float | None = None,
+    ) -> tuple[bool, dict[str, object] | None]:
+        """Fast deterministic check for Orca automation `precheck` hooks."""
+        cands = self.discover_candidates(now=now, role=role)
+        if not cands:
+            return False, None
+        score, project, issue, selection, stage_id, stage_role = cands[0]
+        return True, {
+            "project_id": project.id,
+            "repo": project.repo,
+            "issue_number": issue.number,
+            "workflow": selection.workflow,
+            "risk_level": selection.risk_level,
+            "stage": stage_id,
+            "role": stage_role,
+            "score": round(score, 3),
+        }
+
+    def claim_next(
+        self,
+        *,
+        worker_id: str,
+        role: str | None = None,
+        now: float | None = None,
+    ) -> ScheduledTask | None:
         """Select and atomically claim the single highest-scoring eligible task."""
         ts = time.time() if now is None else now
         if self._config.scheduling.emergency_stop or self._state.is_emergency_stopped():
             return None
 
-        for score, project, issue, selection, stage_id, role in self.discover_candidates(now=ts):
+        for score, project, issue, selection, stage_id, stage_role in self.discover_candidates(now=ts, role=role):
             lease = self._state.claim_task(
                 project_id=project.id,
                 issue_number=issue.number,
                 worker_id=worker_id,
-                role=role,
+                role=stage_role,
                 workflow=selection.workflow,
                 stage=stage_id,
                 ttl_seconds=self._config.scheduling.lease_ttl_seconds,
@@ -185,7 +227,7 @@ class OrganizationScheduler:
                     issue=issue,
                     selection=selection,
                     stage=stage_id,
-                    role=role,
+                    role=stage_role,
                     score=score,
                     lease=lease,
                 )

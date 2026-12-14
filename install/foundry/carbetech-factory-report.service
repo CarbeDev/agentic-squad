@@ -1,0 +1,14 @@
+[Unit]
+Description=Generate CarbeTech Factory Daily Engineering Report (Alexandra)
+
+[Service]
+Type=oneshot
+User=orca
+Group=orca
+WorkingDirectory=/srv/carbetech-factory
+EnvironmentFile=-/etc/carbetech-factory/runtime.env
+ExecStart=/nix/var/nix/profiles/default/bin/nix --extra-experimental-features "nix-command flakes" run . -- report --config config --notify
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/carbetech-factory/.factory-state

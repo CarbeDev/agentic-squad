@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily CarbeTech Factory Engineering Report (18:00 Europe/Paris, Mon-Fri)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 18:00:00 Europe/Paris
+Persistent=true
+Unit=carbetech-factory-report.service
+
+[Install]
+WantedBy=timers.target

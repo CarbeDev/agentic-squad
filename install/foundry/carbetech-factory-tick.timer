@@ -1,0 +1,11 @@
+[Unit]
+Description=Run CarbeTech Factory scheduling tick every 2 minutes on Foundry
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+RandomizedDelaySec=15s
+Unit=carbetech-factory.service
+
+[Install]
+WantedBy=timers.target

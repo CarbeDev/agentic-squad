@@ -11,7 +11,8 @@
 #   SQUAD_MODEL   default model for every agent        (default: claude-opus-5-5)
 #   NODE_MAJOR    install this Node.js major version   (default: none)
 #   EXTRA_APT     extra apt packages for your stack    (default: none)
-#   TS_HOSTNAME   the server's name in your tailnet    (default: agentic-squad)
+#   INSTALL_NIX   install Nix with flakes enabled (1)  (default: 0)
+#   TS_HOSTNAME   the server's name in your tailnet    (default: foundry)
 set -euo pipefail
 
 ORCA_VERSION="1.4.308"
@@ -22,6 +23,7 @@ ORCA_PORT="6768"
 SQUAD_MODEL="${SQUAD_MODEL:-claude-opus-5-5}"
 NODE_MAJOR="${NODE_MAJOR:-}"
 EXTRA_APT="${EXTRA_APT:-}"
+INSTALL_NIX="${INSTALL_NIX:-0}"
 TS_HOSTNAME="${TS_HOSTNAME:-agentic-squad}"
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
@@ -43,6 +45,15 @@ if [ -n "$NODE_MAJOR" ]; then
     apt-get install -y -qq nodejs >/dev/null
   fi
   corepack enable >/dev/null 2>&1 || npm install -g corepack >/dev/null
+fi
+
+# --- 2b. Nix (optional reproducible execution environments) ------------------
+if [ "$INSTALL_NIX" = "1" ] && ! command -v nix >/dev/null 2>&1; then
+  log "Nix (multi-user daemon with flakes)"
+  curl -fsSL https://nixos.org/nix/install | sh -s -- --daemon --yes >/dev/null
+  mkdir -p /etc/nix
+  grep -q 'experimental-features' /etc/nix/nix.conf 2>/dev/null || \
+    echo 'experimental-features = nix-command flakes' >> /etc/nix/nix.conf
 fi
 
 # --- 3. GitHub CLI -----------------------------------------------------------

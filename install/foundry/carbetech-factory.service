@@ -1,0 +1,22 @@
+[Unit]
+Description=CarbeTech Factory Scheduler & Execution Tick (Foundry)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=orca
+Group=orca
+WorkingDirectory=/srv/carbetech-factory
+# Load non-committed runtime secrets from Foundry/Bedrock-managed env file
+EnvironmentFile=-/etc/carbetech-factory/runtime.env
+ExecStart=/nix/var/nix/profiles/default/bin/nix --extra-experimental-features "nix-command flakes" run . -- tick --config config
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/carbetech-factory/.factory-state /home/orca/.orca
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

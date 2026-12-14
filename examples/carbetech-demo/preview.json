@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "project": "carbetech-demo",
+  "url_template": "https://preview-pr-{pr_number}.example.invalid",
+  "hooks": {
+    "preview_create": "echo 'preview environment created'",
+    "test_data": "echo 'seed data applied'",
+    "health_check": "echo 'preview health ok'",
+    "preview_teardown": "echo 'preview environment torn down'"
+  }
+}

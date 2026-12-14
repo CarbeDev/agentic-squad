@@ -1,4 +1,9 @@
 .DS_Store
 .rendered/
+.factory-state/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
 *.tgz
 .env

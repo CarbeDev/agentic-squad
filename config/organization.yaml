@@ -1,0 +1,136 @@
+# CarbeTech Factory — Declarative Organization Configuration
+# The entire organization can be reconstructed from config/ + squad/.
+
+version: 1
+organization:
+  id: carbetech
+  name: CarbeTech Factory
+  timezone: Europe/Paris
+  default_language: English
+  code_language: English
+
+# Runtime & infrastructure integration (no secrets or server-specific host IPs here)
+runtime:
+  engine: orca
+  orca_binary: orca-ide
+  server_role: foundry              # Provisioned declaratively by Bedrock
+  infra_repo_name: bedrock          # Reference only; never embedded here
+  state_db_path: .factory-state/factory.db
+  workspace_root: .factory-state/workspaces
+  metrics_export_dir: .factory-state/metrics
+  nix_enabled: true
+
+# Organization-wide execution & safety controls
+scheduling:
+  global_max_concurrency: 6
+  default_project_max_concurrency: 2
+  lease_ttl_seconds: 900
+  heartbeat_interval_seconds: 60
+  max_retries: 3
+  retry_base_backoff_seconds: 30
+  retry_max_backoff_seconds: 600
+  fairness_aging_minutes: 30        # Boost priority linearly with wait time to prevent starvation
+  emergency_stop: false
+
+# Organizational leadership & delegated authority
+leadership:
+  founder:
+    id: kevin
+    name: Kevin
+    role: founder
+    github_login: "${CARBETECH_FOUNDER_GITHUB:-kevin}"
+    responsibilities:
+      - Company strategy and product vision
+      - Financial commitments and budget ceiling changes
+      - High-risk and critical-operation approvals
+      - Changes to organizational governance and factory control plane
+    approval_scopes:
+      - "*"
+
+  engineering_manager:
+    id: alexandra
+    name: Alexandra
+    role: engineering_manager
+    soul_path: squad/carbetech/leadership/alexandra/SOUL.md
+    responsibilities:
+      - Engineering coordination and technical decisions
+      - Resource allocation and cross-project dependencies
+      - Engineering standards and technical debt
+      - Incident escalation and operational efficiency
+      - Daily engineering reporting
+    approval_scopes:
+      - architecture_review
+      - technical_debt
+      - non_critical_incident_mitigation
+      - engineering_standards
+    can_bypass_security_policy: false
+
+  product_manager:
+    id: sofia
+    name: Sofia
+    role: product_manager
+    soul_path: squad/carbetech/leadership/sofia/SOUL.md
+    responsibilities:
+      - Product backlog and roadmap alignment
+      - Requirements discovery and feature refinement
+      - Acceptance criteria and product prioritization
+      - User feedback triage and product metrics
+    approval_scopes:
+      - routine_product_go
+      - backlog_prioritization
+      - feature_refinement
+      - low_risk_scope_change
+    max_auto_approve_risk: medium
+    can_bypass_security_policy: false
+
+  quality_lead:
+    id: thomas
+    name: Thomas
+    role: quality_lead
+    soul_path: squad/carbetech/leadership/thomas/SOUL.md
+    responsibilities:
+      - Quality standards and testing strategy
+      - Acceptance test integrity and regression prevention
+      - Release readiness verification
+      - Quality reporting and recurring failure investigation
+    approval_scopes:
+      - test_strategy
+      - release_readiness
+      - quality_gate_signoff
+    independent_from_dev: true
+    can_bypass_security_policy: false
+
+# Optional communication interface (Agora Mattermost — never an orchestration engine)
+notifications:
+  agora:
+    enabled: false                  # Enable by setting AGORA_WEBHOOK_URL or toggling in env override
+    adapter: mattermost_webhook
+    webhook_url_env: AGORA_WEBHOOK_URL
+    channel: factory-ops
+    fail_open: true                 # Mattermost outage must NEVER interrupt production
+    daily_report_cron: "0 18 * * 1-5"
+
+# Optional observability export (Burnary-compatible JSONL/JSON — Burnary is NOT a runtime dependency)
+observability:
+  burnary_export:
+    enabled: true
+    format: jsonl
+    schema_version: "1.0"
+    output_file: .factory-state/metrics/burnary-events.jsonl
+
+# Factory self-management control-plane paths (changes require independent review + Founder approval)
+self_management:
+  project_id: carbetech-factory
+  control_plane_paths:
+    - factory/
+    - config/organization.yaml
+    - config/policies.yaml
+    - config/workflows.yaml
+    - config/agents.yaml
+    - .github/workflows/
+    - templates/.github/workflows/
+    - install/
+    - flake.nix
+  require_independent_review: true
+  require_founder_approval: true
+  allow_self_deploy: false

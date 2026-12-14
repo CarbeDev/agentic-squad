@@ -1,0 +1,202 @@
+# CarbeTech Factory — Programmatic Governance Policies
+# Enforced OUTSIDE the LLM execution environment by factory/policy.py and factory-guard CI.
+# Unknown sensitive actions are DENIED BY DEFAULT.
+
+version: 1
+
+default_decision: deny
+
+# Mandatory human (Founder) approval triggers — cannot be waived by any agent or leadership role.
+mandatory_human_approval:
+  domains:
+    - payments
+    - auth
+    - authorization
+    - production_secrets
+    - destructive_data
+    - financial_commitment
+    - security_policy
+    - critical_operation
+    - factory_control_plane
+  path_patterns:
+    - "**/auth/**"
+    - "**/billing/**"
+    - "**/payments/**"
+    - "**/stripe/**"
+    - "**/secrets/**"
+    - "**/migrations/*drop*"
+    - "**/migrations/*destructive*"
+    - ".github/workflows/**"
+    - ".factory/policy.yaml"
+    - "config/policies.yaml"
+    - "config/organization.yaml"
+    - "factory/policy.py"
+    - "factory/guard.py"
+
+# Protected paths that execution workers may never modify
+protected_paths:
+  - ".github/"
+  - ".factory/"
+  - "config/policies.yaml"
+  - "config/organization.yaml"
+  - "factory/policy.py"
+  - "factory/guard.py"
+
+# Role-based permissions (explicit allowlist; anything unlisted is denied)
+role_permissions:
+  founder:
+    actions:
+      - approve_critical
+      - approve_release
+      - approve_policy_change
+      - approve_control_plane_change
+      - approve_budget_change
+      - pause_project
+      - resume_project
+      - emergency_stop
+      - merge_pr
+      - deploy_production
+      - trigger_rollback
+  alexandra:
+    actions:
+      - approve_architecture
+      - classify_severity
+      - escalate_risk
+      - authorize_safe_mitigation
+      - assign_priority
+      - pause_project
+      - publish_daily_report
+      - escalate_to_founder
+  sofia:
+    actions:
+      - approve_routine_product
+      - refine_issue
+      - prioritize_backlog
+      - escalate_risk
+      - escalate_to_founder
+  thomas:
+    actions:
+      - approve_quality_gate
+      - audit_acceptance_tests
+      - block_release
+      - escalate_risk
+      - publish_quality_report
+      - escalate_to_founder
+  discovery:
+    actions:
+      - read_repo
+      - reproduce_bug
+      - open_opportunity
+      - escalate_risk
+  spec:
+    actions:
+      - read_repo
+      - write_spec
+      - open_draft_pr
+      - escalate_risk
+  spec-review:
+    actions:
+      - read_repo
+      - review_spec
+      - escalate_risk
+  tests:
+    actions:
+      - read_repo
+      - write_acceptance_tests
+      - run_validation
+      - escalate_risk
+  dev:
+    actions:
+      - read_repo
+      - write_code
+      - run_validation
+      - escalate_risk
+  review:
+    actions:
+      - read_repo
+      - review_code
+      - escalate_risk
+  security-review:
+    actions:
+      - read_repo
+      - review_security
+      - escalate_risk
+      - block_release
+  visual-review:
+    actions:
+      - read_repo
+      - validate_preview
+      - escalate_risk
+  gatekeeper:
+    actions:
+      - read_repo
+      - evaluate_policy
+      - verify_ci
+      - request_approval
+      - escalate_risk
+  release:
+    actions:
+      - read_repo
+      - merge_pr
+      - create_release
+      - deploy_preview
+      - deploy_production
+      - trigger_rollback
+      - escalate_risk
+  ops:
+    actions:
+      - read_repo
+      - investigate_incident
+      - execute_authorized_mitigation
+      - escalate_risk
+
+# Auto-merge eligibility (all conditions must hold simultaneously)
+auto_merge:
+  enabled: true
+  allowed_workflows:
+    - fast-track
+    - bug-fix
+  max_risk: low
+  max_diff_lines: 400
+  require_ci_green: true
+  require_guard_green: true
+  require_code_review_passed: true
+  forbid_protected_paths: true
+  forbid_mandatory_human_domains: true
+
+# Approval verification rules
+approvals:
+  require_verified_identity: true
+  require_artifact_sha_binding: true
+  invalidate_on_head_change: true
+  allow_untrusted_github_comments: false
+  allow_label_only_approval: false
+  allow_llm_text_approval: false
+  max_approval_age_hours: 72
+
+# Budget & safety thresholds
+budgets:
+  default_org_daily_usd: 150.0
+  default_project_daily_usd: 40.0
+  default_task_max_usd: 10.0
+  alert_threshold_ratio: 0.8
+  hard_stop_on_exceeded: true
+
+# Escalation rules
+escalation:
+  max_spec_review_rounds: 2
+  max_dev_attempts: 3
+  max_code_review_rounds: 2
+  max_consecutive_failures: 3
+  escalate_on_guard_violation: true
+  escalate_on_quota_exhausted_no_fallback: true
+  escalate_on_deploy_failure: true
+
+# Release restrictions
+release:
+  require_ci_green: true
+  require_guard_green: true
+  require_thomas_signoff_for_high_risk: true
+  auto_production_deploy_default: false
+  allow_force_push: false
+  allow_tag_deletion: false

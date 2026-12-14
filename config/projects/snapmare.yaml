@@ -1,0 +1,63 @@
+# ILLUSTRATIVE PROJECT CONFIGURATION — replace placeholder repository and commands before onboarding.
+id: snapmare
+name: Snapmare
+repo: carbetech/snapmare              # Illustrative placeholder
+enabled: true
+paused: false
+priority: 75
+max_concurrency: 2
+default_branch: main
+language: English
+support_label: support
+
+enabled_workflows:
+  - fast-track
+  - bug-fix
+  - feature
+  - critical
+  - incident
+
+environment:
+  use_nix: true
+  bootstrap_command: ""
+  env_passthrough: [CI]
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+
+validation_commands:
+  install: ""
+  check: ""
+  test: "echo 'configure project test command'"
+  build: ""
+
+agent_overrides:
+  visual-review:
+    provider: gemini
+    model: gemini-2.5-pro
+
+policy_overrides:
+  auto_merge:
+    enabled: true
+    max_diff_lines: 350
+
+budgets:
+  daily_usd: 30.0
+  task_max_usd: 8.0
+
+deployment:
+  auto_production_deploy: false
+  preview_config_file: preview.json
+  commands:
+    build: ""
+    preview_create: ""
+    preview_teardown: ""
+    test_data: ""
+    deploy: ""
+    health_check: ""
+    rollback: ""
+  on_failure: escalate

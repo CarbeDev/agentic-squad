@@ -1,0 +1,310 @@
+# CarbeTech Factory — Declarative Execution Workflows
+# Workflow selection is governed by policy + issue metadata, never solely by an executing agent.
+# Agents may escalate risk levels (low -> medium -> high -> critical) but NEVER downgrade them.
+
+version: 1
+
+risk_levels:
+  - low
+  - medium
+  - high
+  - critical
+
+selection_rules:
+  # Evaluated in priority order (highest risk / specificity wins)
+  - id: select-incident
+    match:
+      issue_types: [incident, outage, sev1, sev2]
+      labels_any: ["type:incident", "incident", "sev:1", "sev:2"]
+    workflow: incident
+    min_risk: high
+
+  - id: select-critical
+    match:
+      issue_types: [critical, security]
+      labels_any: ["risk:critical", "type:security", "critical"]
+      sensitive_domains_any:
+        - payments
+        - auth
+        - authorization
+        - secrets
+        - destructive_migration
+        - production_infra
+        - security_policy
+        - factory_control_plane
+    workflow: critical
+    min_risk: critical
+
+  - id: select-bug-fix
+    match:
+      issue_types: [bug, defect, regression]
+      labels_any: ["type:bug", "bug", "regression"]
+    workflow: bug-fix
+    min_risk: low
+
+  - id: select-fast-track
+    match:
+      issue_types: [docs, chore, typo, maintenance, ui-minor]
+      labels_any: ["type:docs", "type:chore", "fast-track", "risk:low"]
+      max_risk: low
+    workflow: fast-track
+    min_risk: low
+
+  - id: default-feature
+    match:
+      default: true
+    workflow: feature
+    min_risk: medium
+
+workflows:
+  fast-track:
+    description: "Low-risk changes: docs, typos, minor UI corrections, small maintenance."
+    default_risk: low
+    max_allowed_risk: low
+    allow_auto_merge: true
+    require_regression_test: false
+    require_acceptance_test_separation: false
+    max_retries_per_stage: 2
+    stages:
+      - id: development
+        role: dev
+        label: factory:ready-for-dev
+        next: review
+        on_failure: blocked
+      - id: review
+        role: review
+        label: factory:in-review
+        next: ci
+        on_reject: development
+        max_loops: 2
+      - id: ci
+        role: gatekeeper
+        label: factory:ci-check
+        next: merge
+        on_failure: development
+      - id: merge
+        role: release
+        label: factory:ready-to-merge
+        next: completed
+        on_failure: blocked
+
+  bug-fix:
+    description: "Bug reproduction, regression test authorship, fix, review, CI, and merge."
+    default_risk: medium
+    max_allowed_risk: high
+    allow_auto_merge: true          # Only when risk=low and policy permits
+    require_regression_test: true
+    require_acceptance_test_separation: true
+    max_retries_per_stage: 3
+    stages:
+      - id: reproduction
+        role: discovery
+        label: factory:reproducing
+        next: regression_tests
+        on_failure: blocked
+      - id: regression_tests
+        role: tests
+        label: factory:ready-for-tests
+        next: development
+        on_failure: blocked
+      - id: development
+        role: dev
+        label: factory:ready-for-dev
+        next: review
+        on_failure: blocked
+      - id: review
+        role: review
+        label: factory:in-review
+        next: ci
+        on_reject: development
+        max_loops: 2
+      - id: ci
+        role: gatekeeper
+        label: factory:ci-check
+        next: merge
+        on_failure: development
+      - id: merge
+        role: release
+        label: factory:ready-to-merge
+        next: completed
+        on_failure: blocked
+
+  feature:
+    description: "Standard feature workflow preserving separation between acceptance tests and dev."
+    default_risk: medium
+    max_allowed_risk: high
+    allow_auto_merge: false
+    require_regression_test: false
+    require_acceptance_test_separation: true
+    max_retries_per_stage: 3
+    stages:
+      - id: refinement
+        role: sofia
+        label: factory:intake
+        next: specification
+        on_failure: blocked
+      - id: specification
+        role: spec
+        label: factory:ready-for-spec
+        next: specification_review
+        on_failure: blocked
+      - id: specification_review
+        role: spec-review
+        label: factory:spec-review
+        next: acceptance_tests
+        on_reject: specification
+        max_loops: 2
+      - id: acceptance_tests
+        role: tests
+        label: factory:ready-for-tests
+        next: development
+        on_failure: blocked
+      - id: development
+        role: dev
+        label: factory:ready-for-dev
+        next: code_review
+        on_failure: blocked
+      - id: code_review
+        role: review
+        label: factory:in-review
+        next: ci
+        on_reject: development
+        max_loops: 2
+      - id: ci
+        role: gatekeeper
+        label: factory:ci-check
+        next: merge
+        on_failure: development
+      - id: merge
+        role: release
+        label: factory:ready-to-release
+        next: completed
+        on_failure: blocked
+
+  critical:
+    description: "High-risk changes: auth, payments, sensitive data, destructive migrations, infra, security policies."
+    default_risk: critical
+    max_allowed_risk: critical
+    allow_auto_merge: false
+    require_regression_test: true
+    require_acceptance_test_separation: true
+    require_human_approval: true
+    max_retries_per_stage: 2
+    stages:
+      - id: refinement
+        role: sofia
+        label: factory:intake
+        next: architecture_review
+        on_failure: blocked
+      - id: architecture_review
+        role: alexandra
+        label: factory:arch-review
+        next: specification
+        on_reject: refinement
+        max_loops: 2
+      - id: specification
+        role: spec
+        label: factory:ready-for-spec
+        next: specification_review
+        on_failure: blocked
+      - id: specification_review
+        role: spec-review
+        label: factory:spec-review
+        next: acceptance_tests
+        on_reject: specification
+        max_loops: 2
+      - id: acceptance_tests
+        role: tests
+        label: factory:ready-for-tests
+        next: development
+        on_failure: blocked
+      - id: development
+        role: dev
+        label: factory:ready-for-dev
+        next: code_review
+        on_failure: blocked
+      - id: code_review
+        role: review
+        label: factory:in-review
+        next: security_review
+        on_reject: development
+        max_loops: 2
+      - id: security_review
+        role: security-review
+        label: factory:security-review
+        next: preview_validation
+        on_reject: development
+        max_loops: 2
+      - id: preview_validation
+        role: visual-review
+        label: factory:preview-check
+        next: human_approval
+        on_failure: development
+      - id: human_approval
+        role: gatekeeper
+        label: factory:needs-human
+        requires_approval: founder
+        next: release
+        on_reject: failed
+      - id: release
+        role: release
+        label: factory:ready-to-release
+        next: completed
+        on_failure: blocked
+
+  incident:
+    description: "Production incident investigation, bounded mitigation, regression fix, controlled deploy, postmortem."
+    default_risk: high
+    max_allowed_risk: critical
+    allow_auto_merge: false
+    require_regression_test: true
+    require_acceptance_test_separation: true
+    require_human_approval: false   # Mandatory if critical or mitigation outside authorized_mitigations
+    authorized_mitigations:
+      - restart_service
+      - rollback_last_release
+      - enable_feature_flag_killswitch
+      - rate_limit_endpoint
+    max_retries_per_stage: 2
+    stages:
+      - id: investigation
+        role: ops
+        label: factory:investigating
+        next: severity_classification
+        on_failure: blocked
+      - id: severity_classification
+        role: alexandra
+        label: factory:severity-triage
+        next: mitigation
+        on_failure: blocked
+      - id: mitigation
+        role: ops
+        label: factory:mitigating
+        next: regression_tests
+        on_failure: blocked
+      - id: regression_tests
+        role: tests
+        label: factory:ready-for-tests
+        next: fix
+        on_failure: blocked
+      - id: fix
+        role: dev
+        label: factory:ready-for-dev
+        next: review
+        on_failure: blocked
+      - id: review
+        role: review
+        label: factory:in-review
+        next: controlled_deployment
+        on_reject: fix
+        max_loops: 2
+      - id: controlled_deployment
+        role: release
+        label: factory:controlled-deploy
+        next: postmortem
+        on_failure: blocked
+      - id: postmortem
+        role: alexandra
+        label: factory:postmortem
+        next: completed
+        on_failure: blocked

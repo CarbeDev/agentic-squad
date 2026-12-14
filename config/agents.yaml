@@ -1,0 +1,246 @@
+# CarbeTech Factory — Provider-Agnostic Role & Agent Configuration
+# Reuses Orca's supported execution providers. Project configs may override role entries.
+# Provider failures NEVER silently bypass quality gates or approval requirements.
+
+version: 1
+
+providers:
+  claude:
+    cli: claude
+    orca_agent: claude
+    supported_features:
+      reasoning_effort: true
+      usage_reporting: true
+      worktree_isolation: true
+    quota_cooldown_seconds: 300
+    notes: "Supported natively by Orca via `orca-ide account add --agent claude`."
+
+  codex:
+    cli: codex
+    orca_agent: codex
+    supported_features:
+      reasoning_effort: true
+      usage_reporting: true
+      worktree_isolation: true
+    quota_cooldown_seconds: 300
+    notes: "Supported by Orca when the Codex CLI/agent is installed (`orca-ide agent installed`)."
+
+  gemini:
+    cli: gemini
+    orca_agent: gemini
+    supported_features:
+      reasoning_effort: false
+      usage_reporting: false
+      worktree_isolation: true
+    quota_cooldown_seconds: 300
+    notes: "Requires Gemini CLI registered in Orca; token/cost reporting may be unknown unless returned by CLI."
+
+  deepseek:
+    cli: deepseek
+    orca_agent: openai-compatible
+    supported_features:
+      reasoning_effort: true
+      usage_reporting: true
+      worktree_isolation: false
+    quota_cooldown_seconds: 300
+    notes: "DeepSeek-compatible API adapter via OpenAI-compatible Orca/CLI bridge; requires explicit provider bridge setup."
+
+defaults:
+  provider: claude
+  model: claude-sonnet-4-5
+  reasoning_effort: medium
+  timeout_seconds: 900
+  max_attempts: 3
+  max_cost_usd: 5.0
+  fallback_providers:
+    - provider: codex
+      model: gpt-5-codex
+      reasoning_effort: medium
+
+roles:
+  # Leadership roles (invoked on demand / scheduled — NOT permanently running LLM daemons)
+  alexandra:
+    provider: claude
+    model: claude-opus-4-5
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 2
+    max_cost_usd: 8.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, comment_github, generate_report, escalate]
+
+  sofia:
+    provider: claude
+    model: claude-sonnet-4-5
+    reasoning_effort: medium
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 4.0
+    fallback_providers:
+      - provider: gemini
+        model: gemini-2.5-pro
+        reasoning_effort: medium
+    tool_permissions: [read_repo, read_github, comment_github, label_github, escalate]
+
+  thomas:
+    provider: codex
+    model: gpt-5-codex
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 2
+    max_cost_usd: 6.0
+    fallback_providers:
+      - provider: claude
+        model: claude-opus-4-5
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, run_tests, comment_github, block_release, escalate]
+
+  # Dynamic execution workers (isolated, activated on demand across all projects)
+  discovery:
+    provider: gemini
+    model: gemini-2.5-pro
+    reasoning_effort: medium
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 3.0
+    fallback_providers:
+      - provider: claude
+        model: claude-sonnet-4-5
+        reasoning_effort: medium
+    tool_permissions: [read_repo, read_github, comment_github, open_issue]
+
+  spec:
+    provider: claude
+    model: claude-opus-4-5
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 3
+    max_cost_usd: 6.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: high
+    tool_permissions: [read_repo, write_specs, git_branch, open_pr]
+
+  spec-review:
+    provider: codex
+    model: gpt-5-codex
+    reasoning_effort: high
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 4.0
+    fallback_providers:
+      - provider: claude
+        model: claude-sonnet-4-5
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, comment_github]
+
+  tests:
+    provider: codex
+    model: gpt-5-codex
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 3
+    max_cost_usd: 6.0
+    fallback_providers:
+      - provider: claude
+        model: claude-sonnet-4-5
+        reasoning_effort: high
+    tool_permissions: [read_repo, write_tests, run_validation, git_commit, comment_github]
+
+  dev:
+    provider: claude
+    model: claude-sonnet-4-5
+    reasoning_effort: high
+    timeout_seconds: 1200
+    max_attempts: 3
+    max_cost_usd: 8.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: high
+      - provider: deepseek
+        model: deepseek-reasoner
+        reasoning_effort: high
+    tool_permissions: [read_repo, write_code, run_validation, git_commit, update_pr]
+
+  review:
+    provider: codex
+    model: gpt-5-codex
+    reasoning_effort: high
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 4.0
+    fallback_providers:
+      - provider: claude
+        model: claude-opus-4-5
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, comment_github]
+
+  security-review:
+    provider: claude
+    model: claude-opus-4-5
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 2
+    max_cost_usd: 6.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, comment_github, block_release]
+
+  visual-review:
+    provider: gemini
+    model: gemini-2.5-pro
+    reasoning_effort: medium
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 3.0
+    fallback_providers:
+      - provider: claude
+        model: claude-sonnet-4-5
+        reasoning_effort: medium
+    tool_permissions: [read_repo, read_github, check_preview, comment_github]
+
+  gatekeeper:
+    provider: claude
+    model: claude-sonnet-4-5
+    reasoning_effort: medium
+    timeout_seconds: 300
+    max_attempts: 2
+    max_cost_usd: 2.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: medium
+    tool_permissions: [read_repo, read_github, evaluate_policy, comment_github, label_github]
+
+  release:
+    provider: claude
+    model: claude-sonnet-4-5
+    reasoning_effort: medium
+    timeout_seconds: 600
+    max_attempts: 2
+    max_cost_usd: 3.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: medium
+    tool_permissions: [read_repo, merge_pr, create_release, run_deploy_hook, comment_github]
+
+  ops:
+    provider: claude
+    model: claude-opus-4-5
+    reasoning_effort: high
+    timeout_seconds: 900
+    max_attempts: 2
+    max_cost_usd: 5.0
+    fallback_providers:
+      - provider: codex
+        model: gpt-5-codex
+        reasoning_effort: high
+    tool_permissions: [read_repo, read_github, run_authorized_mitigation, comment_github, escalate]

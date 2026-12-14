@@ -1,0 +1,67 @@
+# ILLUSTRATIVE PROJECT CONFIGURATION — replace placeholder repository and commands before onboarding.
+id: sentinel
+name: Sentinel
+repo: carbetech/sentinel              # Illustrative placeholder
+enabled: true
+paused: false
+priority: 90
+max_concurrency: 2
+default_branch: main
+language: English
+support_label: support
+
+enabled_workflows:
+  - fast-track
+  - bug-fix
+  - feature
+  - critical
+  - incident
+
+environment:
+  use_nix: true
+  bootstrap_command: ""
+  env_passthrough: [CI]
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+
+validation_commands:
+  install: ""
+  check: ""
+  test: "echo 'configure project test command'"
+  build: ""
+
+agent_overrides:
+  security-review:
+    provider: claude
+    model: claude-opus-4-5
+    reasoning_effort: high
+
+policy_overrides:
+  auto_merge:
+    enabled: false                  # Security-sensitive product: require explicit approval before merge
+  mandatory_human_domains:
+    - auth
+    - authorization
+    - security_policy
+
+budgets:
+  daily_usd: 35.0
+  task_max_usd: 10.0
+
+deployment:
+  auto_production_deploy: false
+  preview_config_file: preview.json
+  commands:
+    build: ""
+    preview_create: ""
+    preview_teardown: ""
+    test_data: ""
+    deploy: ""
+    health_check: ""
+    rollback: ""
+  on_failure: rollback_and_escalate

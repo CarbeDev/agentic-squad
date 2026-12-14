@@ -1,0 +1,66 @@
+# ILLUSTRATIVE PROJECT CONFIGURATION — replace placeholder repository and commands before onboarding.
+id: hailing
+name: Hailing
+repo: carbetech/hailing               # Illustrative placeholder
+enabled: true
+paused: false
+priority: 80                        # Higher number = higher scheduling priority (1-100)
+max_concurrency: 2
+default_branch: main
+language: English
+support_label: support
+
+enabled_workflows:
+  - fast-track
+  - bug-fix
+  - feature
+  - critical
+  - incident
+
+environment:
+  use_nix: true                     # Automatically uses flake.nix + nix develop when present
+  bootstrap_command: ""             # Fallback bootstrap command when flake.nix is absent
+  env_passthrough:
+    - CI
+    - NODE_ENV
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+
+validation_commands:
+  install: ""                       # Configure per project (e.g., pnpm install --frozen-lockfile)
+  check: ""                         # Configure per project (e.g., pnpm check)
+  test: "echo 'configure project test command'"
+  build: ""
+
+agent_overrides:
+  dev:
+    provider: claude
+    model: claude-sonnet-4-5
+
+policy_overrides:
+  auto_merge:
+    enabled: true
+    max_diff_lines: 300
+  large_diff_lines: 800
+
+budgets:
+  daily_usd: 35.0
+  task_max_usd: 8.0
+
+deployment:
+  auto_production_deploy: false
+  preview_config_file: preview.json
+  commands:
+    build: ""
+    preview_create: ""
+    preview_teardown: ""
+    test_data: ""
+    deploy: ""
+    health_check: ""
+    rollback: ""
+  on_failure: rollback_and_escalate

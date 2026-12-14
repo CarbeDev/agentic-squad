@@ -1,0 +1,68 @@
+# CarbeTech Factory — Self-Managed Control-Plane Project Registration
+# The factory can manage its own repository, subject to strict self-modification guardrails.
+# Agents must NEVER autonomously modify control-plane policies, permissions, budgets,
+# approval identities, or deploy to the active production factory runtime.
+id: carbetech-factory
+name: CarbeTech Factory
+repo: carbetech/carbetech-factory     # Illustrative placeholder — set to your fork/org repo
+enabled: true
+paused: false
+priority: 60
+max_concurrency: 1
+default_branch: main
+language: English
+support_label: support
+is_self_managed_factory: true
+
+enabled_workflows:
+  - fast-track                      # Only for docs outside control_plane_paths
+  - bug-fix
+  - feature
+  - critical
+
+environment:
+  use_nix: true
+  bootstrap_command: ""
+  env_passthrough: [CI]
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+    - factory/policy.py
+    - factory/guard.py
+    - config/policies.yaml
+    - config/organization.yaml
+
+validation_commands:
+  install: ""
+  check: "bash -n install/bootstrap.sh squad/apply.sh squad/render.sh squad/update.sh"
+  test: "bash tests/test.sh && pytest"
+  build: ""
+
+agent_overrides: {}
+
+policy_overrides:
+  auto_merge:
+    enabled: false                  # Factory control-plane repo never auto-merges without founder approval
+  require_independent_review: true
+  require_founder_approval_for_control_plane: true
+
+budgets:
+  daily_usd: 25.0
+  task_max_usd: 8.0
+
+deployment:
+  auto_production_deploy: false     # NEVER autonomously deploy to active factory runtime
+  preview_config_file: ""
+  commands:
+    build: ""
+    preview_create: ""
+    preview_teardown: ""
+    test_data: ""
+    deploy: ""
+    health_check: ""
+    rollback: ""
+  on_failure: escalate

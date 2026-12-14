@@ -1,0 +1,59 @@
+# ILLUSTRATIVE PROJECT CONFIGURATION — replace placeholder repository and commands before onboarding.
+id: pivoine
+name: Pivoine
+repo: carbetech/pivoine               # Illustrative placeholder
+enabled: true
+paused: false
+priority: 70
+max_concurrency: 2
+default_branch: main
+language: French
+support_label: support
+
+enabled_workflows:
+  - fast-track
+  - bug-fix
+  - feature
+  - critical
+
+environment:
+  use_nix: true
+  bootstrap_command: ""
+  env_passthrough: [CI]
+
+paths:
+  specs: specs/
+  tests: tests/
+  protected:
+    - .github/
+    - .factory/
+
+validation_commands:
+  install: ""
+  check: ""
+  test: "echo 'configure project test command'"
+  build: ""
+
+agent_overrides: {}
+
+policy_overrides:
+  auto_merge:
+    enabled: true
+    max_diff_lines: 250
+
+budgets:
+  daily_usd: 25.0
+  task_max_usd: 6.0
+
+deployment:
+  auto_production_deploy: false
+  preview_config_file: preview.json
+  commands:
+    build: ""
+    preview_create: ""
+    preview_teardown: ""
+    test_data: ""
+    deploy: ""
+    health_check: ""
+    rollback: ""
+  on_failure: escalate

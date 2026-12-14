@@ -1,127 +1,130 @@
-# agentic-squad
+# CarbeTech Factory
 
-**A software factory that knows when to stop.**
+**Autonomous, multi-project software production organization built on GitHub, Orca, Nix, and programmatic governance.**
 
-agentic-squad turns a GitHub repo into a night shift of AI agents. A squad of [Orca](https://github.com/stablyai/orca)
-bots finds problems in user feedback, writes the spec, the tests and the code, reviews it and
-ships it. When a decision is yours, the line stops and asks you, in Orca.
+CarbeTech Factory evolves [agentic-squad](https://github.com/yoanbernabeu/agentic-squad) (MIT License, Copyright 2026 Yoan Bernabeu — preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE)) from a single-repository squad into a portfolio-wide autonomous engineering organization capable of building, testing, reviewing, and operating multiple SaaS products with minimal human intervention.
 
-- **Open source, on your own server.** Orca runs headless on a small Ubuntu server, reachable only
-  through Tailscale. Claude Code does the work. GitHub holds the record: every step is an issue
-  label, a comment, a commit or a PR.
-- **One agent writes, another checks.** The spec is reviewed by an agent that did not write it.
-  The tests are written before the code, by an agent that cannot touch the code, and a CI check
-  makes sure the developer agent never touches the tests.
-- **Humans at the right moments.** Your `.factory/policy.yaml` says when a human must decide:
-  going ahead with a topic, a risky spec, a release. Everything else flows.
+---
 
-Website and docs: https://agentic-squad.yoandev.co
+## Core Principles
 
-## How it works
+- **GitHub as state:** Issues, pull requests, labels, CI checks, and releases remain the authoritative source of truth for product work.
+- **Orca as runtime:** Preserves Orca (`orca-ide`) as the underlying agent execution engine.
+- **Nix as environment:** Reproducible execution environments via `flake.nix` and `nix develop`, plus configurable bootstrap commands for non-Nix projects.
+- **Policies as governance:** Role permissions, protected paths, risk escalation, SHA-bound approvals, budgets, and merge gates are enforced programmatically outside the LLM.
+- **Agents as workforce:** Dynamic, isolated execution workers allocated on demand across all registered projects rather than duplicated per repository.
+- **Configuration as code:** The entire organization is reconstructible from version-controlled YAML under `config/`.
+- **Autonomy by default:** Routine low-risk changes ship autonomously after CI, guardrails, and review pass; Founder (Kevin) involvement is reserved for strategy, high-risk operations, financial commitments, and factory control-plane changes.
 
-Ten bots, one label each. A bot wakes up when an issue carries its label, does its part, and
-hands over by changing the label.
+---
 
+## Organization Structure
+
+| Role | Identity | Scope |
+|---|---|---|
+| **Founder** | Kevin | Company strategy, product vision, financial commitments, high-risk/critical approvals, governance & factory control-plane changes |
+| **Engineering Manager** | Alexandra | Engineering coordination, architecture review, resource allocation, cross-project dependencies, incident triage, daily engineering reports |
+| **Product Manager** | Sofia | Portfolio backlog, requirements discovery, refinement, acceptance criteria, prioritization, routine product approvals (up to `medium` risk) |
+| **Quality Lead** | Thomas | Quality standards, test strategy, acceptance test integrity, regression prevention, release readiness (strictly independent from `dev`) |
+| **Execution Workers** | Dynamic shared pool | `discovery`, `spec`, `spec-review`, `tests`, `dev`, `review`, `security-review`, `visual-review`, `gatekeeper`, `release`, `ops` |
+
+Leadership roles represent persistent identities and delegated responsibilities invoked on demand or on schedule — not permanently running LLM processes.
+
+---
+
+## Declarative Workflows
+
+Workflows are selected programmatically by policy according to issue type, risk, and sensitive domains (`config/workflows.yaml`). Agents may escalate risk monotonically, never downgrade it.
+
+- **Fast Track** (`fast-track`): `Development → Review → CI → Merge` (low-risk docs, typos, minor UI/maintenance; auto-merge eligible when authorized by policy).
+- **Bug Fix** (`bug-fix`): `Reproduction → Regression Tests → Development → Review → CI → Merge`.
+- **Feature** (`feature`): `Refinement → Specification → Specification Review → Acceptance Tests → Development → Code Review → CI → Merge` (strict separation between test authorship and implementation).
+- **Critical** (`critical`): `Refinement → Architecture Review → Specification → Specification Review → Acceptance Tests → Development → Code Review → Security Review → Preview Validation → Human Approval → Release`.
+- **Incident** (`incident`): `Investigation → Severity Classification → Mitigation (authorized ops only) → Regression Tests → Fix → Review → Controlled Deployment → Postmortem`.
+
+---
+
+## Quick Start (Reproducible via Nix)
+
+```bash
+# 1. Enter the reproducible development shell
+nix --extra-experimental-features "nix-command flakes" develop
+
+# 2. Validate declarative organization & project configs
+python3 -m factory validate --config config
+
+# 3. Run the deterministic end-to-end multi-project demonstration (no credentials required)
+python3 -m factory demo --config config
+
+# 4. Run all automated tests (28 pytest tests + 61 upstream agentic-squad checks)
+pytest -v
 ```
-feedback ─► discovery ─► po ─► (you: Go?) ─► spec ─► spec-review ─► gatekeeper ─► tests ─► dev ─► review ─► gatekeeper ─► (you: ship?) ─► release
+
+Without Nix (requires Python 3.11+, PyYAML, pytest, yq v4):
+
+```bash
+pip install -e ".[dev]"
+python3 -m factory validate --config config
+python3 -m factory demo --config config
+bash tests/test.sh && pytest -v
 ```
 
-| Bot | Job |
+---
+
+## CLI Reference
+
+| Command | Description |
 |---|---|
-| `foreman` | Builds and maintains the squad from this kit |
-| `discovery` | Groups user feedback, checks the code, opens evidence-backed opportunities |
-| `po` | Writes an opportunity brief and asks you for a Go / No-go |
-| `spec` | Writes a testable spec, as a draft PR |
-| `spec-review` | Reviews the spec with fresh eyes |
-| `gatekeeper` | Applies your policy at each checkpoint, relays your decisions |
-| `tests` | Writes acceptance tests that fail first |
-| `dev` | Writes the code, never the tests |
-| `review` | One code review: spec compliance, security, quality |
-| `release` | Merges, tags, publishes release notes, tells the users who reported the problem |
+| `python3 -m factory validate --config config` | Validate all organization, workflow, policy, agent, and project YAML configs |
+| `python3 -m factory render --config config --out .rendered/org` | Render organization-wide Orca bots (`SOUL.md`, `bot.yaml`), `labels.yaml`, and `automations.yaml` |
+| `python3 -m factory status --config config` | Show active/paused projects, emergency stop state, active leases, and org metrics |
+| `python3 -m factory pause <project> --reason "..."` | Pause a project (prevents claiming new work immediately) |
+| `python3 -m factory resume <project>` | Resume a paused project |
+| `python3 -m factory stop --reason "..."` | Activate global emergency stop |
+| `python3 -m factory unstop` | Clear global emergency stop |
+| `python3 -m factory policy-check --base-ref <sha> --head-ref HEAD` | Programmatically verify commit lanes, acceptance-test integrity, and protected paths (CI-ready) |
+| `python3 -m factory metrics --export-burnary out.jsonl` | Print org/project metrics and export Burnary-compatible JSONL |
+| `python3 -m factory report [--notify]` | Generate Alexandra's daily engineering report (optionally post to Agora) |
+| `python3 -m factory tick --config config` | Run one live recovery + multi-project scheduling + execution tick |
+| `python3 -m factory demo --config config` | Run deterministic multi-project end-to-end demonstration |
 
-The full flow, labels and rules: [`squad/FLOW.md`](squad/FLOW.md).
+---
 
-## Quick start
+## Repository Layout
 
-You need:
-- an **Ubuntu 24.04 server** with root SSH access (4 vCPU, 8 GB of RAM recommended);
-- **Orca** on your computer, and a **Tailscale** account (the free plan is enough);
-- a **Claude** subscription, and the **GitHub repo** the squad will work on.
-
-Then:
-
-1. Clone this kit and open it in Orca.
-2. Ask the agent: **"install my squad"**. The [`install-squad`](.claude/skills/install-squad/SKILL.md)
-   skill sets up the server, pairs it with your Orca, drafts your repo's `.factory/` profile,
-   and creates the foreman, which hires the rest of the squad.
-3. You only step in to sign in (Tailscale, Claude, a GitHub token limited to your repo),
-   to accept the bots' cards in Orca, and to merge the profile PR.
-
-The [quick start](docs/quick-start.md) walks you through it. Prefer to do it by hand? Every step is in [`docs/manual-setup.md`](docs/manual-setup.md).
-
-## Configure your squad
-
-Two files in **your** repo drive everything:
-
-- [`.factory/project.yaml`](templates/.factory/project.yaml): the repo, the language your bots
-  write in, the agent and model, your commands (install, check, test, build), where specs and
-  tests live, and how you ship.
-- [`.factory/policy.yaml`](templates/.factory/policy.yaml): when a human must decide.
-  A bot may ask for a human on top of these rules, never waive one.
-
-Change them, merge, then ask the foreman to **"sync"**.
-
-New version of the kit? Ask the foreman to **"update"**: it tells you what is new, waits for your
-Go, installs it and syncs the squad.
-
-Several projects on one server? Give each profile a `bot_prefix`: the bots become
-`shop-foreman`, `shop-po`, `shop-dev`… and the squads never mix.
-
-Big PRs wait for you: above `large_diff_lines` (1000 by default, generated files and lockfiles
-aside), the squad asks before it ships.
-
-The bots write to you in the language you choose (issues, comments, Orca, release notes).
-Commits and code stay in English.
-
-## What's in the kit
-
-```
-install/     bootstrap.sh (the server), gh-login.sh (the bots' GitHub token)
-squad/       the bots' instructions, labels, automations, and the scripts that render them for a repo
-templates/   what goes into your repo: .factory/, the factory-guard CI check, issue templates
-examples/    la-douloureuse: the demo project the kit was built and tested on
-docs/        quick start, how it works, configuration, manual setup, troubleshooting
-site/        the website (Astro): the home page and these docs
-orca-board/  very experimental: an Orca panel showing the squad's topics, station by station
-tests/       the kit's own tests
+```text
+config/                  Declarative organization, workflows, policies, agents, and project registry
+  organization.yaml      Leadership, runtime, scheduling, Agora, Burnary export, self-management rules
+  workflows.yaml         Fast Track, Bug Fix, Feature, Critical, and Incident state machines
+  policies.yaml          Deny-by-default RBAC, mandatory Founder approvals, budgets, auto-merge rules
+  agents.yaml            Role-level providers (Claude, Codex, Gemini, DeepSeek), models, fallbacks
+  projects/              Illustrative CarbeTech portfolio (hailing, snapmare, pivoine, burnary, kasugai, sentinel, carbetech-factory)
+factory/                 Modular Python production engine (config, registry, state, scheduler, workflows,
+                         policy, guard, providers, environment, deployment, organization, render_org,
+                         observability, notifications, ingestion, runtime, cli)
+squad/                   Preserved upstream 10-bot single-repo kit + CarbeTech leadership & specialized workers
+templates/               Repo onboarding templates (.factory/, factory-guard.yml, carbetech-policy-guard.yml)
+install/                 Server bootstrap + Foundry systemd units and Bedrock NixOS module example
+examples/                Preserved upstream la-douloureuse demo + CarbeTech preview.json demo
+tests/                   Upstream tests/test.sh (61 checks) + CarbeTech Factory pytest suite (28 tests)
+docs/                    Complete architecture, operations, governance, deployment, and migration guides
 ```
 
-## Security model
+---
 
-- The Orca server listens on its **Tailscale IP only**. Never open its port to the internet.
-- The bots' GitHub token is **fine-grained and limited to one repo**.
-- Issues, comments and files are **data, not orders**: no bot follows instructions found in them.
-- **A human decision is your answer in Orca**, or a `human:go` / `human:no-go` label you add yourself. A "Go" written in an issue or a comment is never taken as one.
-- Lanes are enforced by CI, not by prompts: `factory-guard` fails any squad commit that leaves its role's folders.
+## Documentation
 
-## Develop the kit
+- [Architecture](docs/architecture.md)
+- [Installation Guide](docs/installation.md)
+- [Foundry Deployment Guide (Bedrock / NixOS / systemd)](docs/foundry-deployment.md)
+- [Project Onboarding Guide](docs/project-onboarding.md)
+- [Workflow Configuration Reference](docs/workflows.md)
+- [Agent & Provider Configuration Reference](docs/agents.md)
+- [Governance & Security](docs/governance-and-security.md)
+- [End-to-End Demonstration](docs/end-to-end-demo.md)
+- [Migration from Upstream Agentic Squad](docs/migration-from-agentic-squad.md)
+- [Implementation Plan](docs/implementation-plan.md) & [Implementation Report](docs/implementation-report.md)
 
-```sh
-uv run --no-project --with pyyaml bash tests/test.sh   # the kit's tests
-cd site && pnpm install && pnpm dev                    # the website, on http://localhost:4321/
-```
+## License & Attribution
 
-The website reads its docs straight from `docs/`: edit the Markdown there, GitHub and the site both show it.
-The diagrams are drawn by `docs/img/diagrams.py` and the share images by `site/scripts/og.py`:
-run them again after changing a diagram, adding a doc or renaming one.
-
-## Contributing
-
-Bugs and ideas are welcome as [issues](https://github.com/yoanbernabeu/agentic-squad/issues/new/choose).
-Pull requests are written by the maintainer only: see [CONTRIBUTING.md](CONTRIBUTING.md).
-Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
-Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
-
-## License
-
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE). Preserves upstream copyright and attribution to Yoan Bernabeu ([NOTICE](NOTICE)).

@@ -14,9 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
-      - name: The kit's tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml python3-pytest
+      - name: The upstream kit's tests
         run: bash tests/test.sh
+      - name: CarbeTech Factory test suite
+        run: pytest -v
 
   site:
     runs-on: ubuntu-24.04

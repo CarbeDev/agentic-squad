@@ -1,0 +1,41 @@
+# carbetech-policy-guard: Programmatic governance & acceptance-test protection in CI.
+# Enforces CarbeTech Factory policies outside the LLM execution environment:
+#   - Rejects unauthorized acceptance test modifications (non-tests roles)
+#   - Rejects unauthorized policy / workflow / control-plane modifications
+#   - Verifies that mandatory human approvals match the exact PR HEAD SHA
+name: carbetech-policy-guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  policy-guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install PyYAML
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
+
+      - name: Verify commit lanes, test integrity, and protected paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ -d "factory" ] && [ -d "config" ]; then
+            python3 -m factory policy-check \
+              --config config \
+              --repo-dir . \
+              --base-ref "$BASE_SHA" \
+              --head-ref "$HEAD_SHA" \
+              --branch "$HEAD_REF"
+          else
+            echo "CarbeTech Factory control plane not present in this repository; deferring to factory-guard."
+          fi

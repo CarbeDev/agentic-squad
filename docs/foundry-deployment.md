@@ -19,7 +19,7 @@ Each shared role automation runs a zero-LLM-cost `precheck`:
 ```bash
 carbetech-factory precheck --config config --role <role>
 ```
-`precheck` opportunistically recovers expired leases and exits `0` **only** when eligible work exists for `<role>` across all active projects after enforcing global/per-project concurrency limits, fairness/anti-starvation scoring, cross-project dependencies, budget caps, project pause state, provider quota cooldowns, and emergency stop. When Orca wakes the bot, the bot runs `carbetech-factory claim --role <role>` to acquire an atomic SQLite lease, executes its work, renews long leases with `heartbeat`, and finishes with `release`.
+`precheck` opportunistically recovers expired leases and exits `0` **only** when eligible work exists for `<role>` across all active projects after enforcing global/per-project concurrency limits, fairness/anti-starvation scoring, cross-project dependencies, budget caps, project pause state, provider quota cooldowns, and emergency stop. When Orca wakes the bot, the bot runs `carbetech-factory claim --role <role>` to acquire an atomic SQLite lease, executes its work, renews long leases with `heartbeat`, and finishes via the unified `carbetech-factory finalize --execution-id <id>` pipeline (shared identically with `tick`).
 
 ## Option A: Declarative NixOS / Bedrock Integration (Recommended)
 

@@ -19,7 +19,9 @@ Guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import time
@@ -35,6 +37,54 @@ from factory.environment import (
 )
 from factory.guard import CommitRecord
 from factory.state import StateStore
+
+
+REVIEW_ROLES = frozenset({"review", "spec-review", "security-review", "visual-review"})
+VALID_REVIEW_VERDICTS = frozenset({"approved", "changes_requested", "inconclusive"})
+VERDICT_LINE_RE = re.compile(r"(?im)^\s*FACTORY_VERDICT\s*:\s*([a-z_]+)\s*$")
+JSON_VERDICT_RE = re.compile(r'\{[^{}]*"verdict"\s*:\s*"([a-z_]+)"[^{}]*\}')
+
+
+def parse_structured_review_verdict(output: str) -> str:
+    """Strictly parse a structured review verdict (`approved`, `changes_requested`, `inconclusive`).
+
+    Fail-closed: empty, malformed, missing, ambiguous, or contradictory outputs
+    ALWAYS return `inconclusive`. Only an unambiguous structured `approved`
+    verdict permits progression.
+    """
+    text = (output or "").strip()
+    if not text:
+        return "inconclusive"
+
+    found: set[str] = set()
+
+    # 1. Try parsing whole output as JSON first
+    if text.startswith("{") and text.endswith("}"):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, dict) and isinstance(parsed.get("verdict"), str):
+                v = parsed["verdict"].strip().lower()
+                if v in VALID_REVIEW_VERDICTS:
+                    found.add(v)
+        except json.JSONDecodeError:
+            pass
+
+    # 2. Scan for explicit anchored `FACTORY_VERDICT: <verdict>` lines
+    for m in VERDICT_LINE_RE.finditer(text):
+        v = m.group(1).strip().lower()
+        if v in VALID_REVIEW_VERDICTS:
+            found.add(v)
+
+    # 3. Scan for embedded JSON verdict blocks (`{"verdict": "..."}`)
+    for m in JSON_VERDICT_RE.finditer(text):
+        v = m.group(1).strip().lower()
+        if v in VALID_REVIEW_VERDICTS:
+            found.add(v)
+
+    if len(found) != 1:
+        # Zero matches OR contradictory verdicts -> fail-closed!
+        return "inconclusive"
+    return next(iter(found))
 
 
 class QuotaExhaustedError(RuntimeError):
@@ -90,7 +140,7 @@ class ExecutionResult:
     commit_role: str = ""
     commits: tuple[CommitRecord, ...] = field(default_factory=tuple)
     head_sha: str = ""
-    review_verdict: str = "approve"  # approve | reject
+    review_verdict: str = "inconclusive"  # approved | changes_requested | inconclusive
     proposed_risk: str | None = None
     failure_reason: str = ""
     quota_exhausted: bool = False
@@ -226,11 +276,12 @@ class OrcaCliBackend:
         git_changes = inspect_workspace_git_changes(ws, base_sha=base_sha, default_role=request.role)
         last_commit = git_changes.commits[-1] if git_changes.commits else None
 
-        # Detect explicit rejection markers from review roles
-        review_verdict = "approve"
-        if request.role in ("review", "spec-review", "security-review", "visual-review"):
-            if any(marker in lower for marker in ("changes requested", "fixes needed", "verdict: reject", "security_block")):
-                review_verdict = "reject"
+        # Strictly require structured review verdict (fail-closed -> inconclusive!)
+        review_verdict = (
+            parse_structured_review_verdict(combined)
+            if request.role in REVIEW_ROLES
+            else "approved"
+        )
 
         return ExecutionResult(
             success=True,
@@ -318,8 +369,8 @@ class MockProviderBackend:
             success=True,
             provider=request.spec.provider,
             model=request.spec.model,
-            output=f"Stage {request.stage} completed by {role}",
-            review_verdict="approve",
+            output=f"Stage {request.stage} completed by {role}\nFACTORY_VERDICT: approved",
+            review_verdict="approved",
             input_tokens=900,
             output_tokens=300,
             usage_source="estimated",

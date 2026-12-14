@@ -232,7 +232,7 @@ def render_organization(config: FactoryConfig, *, repo_root: Path, out_dir: Path
             "prompt": (
                 "Claim the next assigned leadership task with `carbetech-factory claim --config config "
                 "--role alexandra --worker-id orca-alexandra`, complete the stage per your SOUL.md, "
-                "then release the lease with `carbetech-factory release`."
+                "then finalize through the unified pipeline with `carbetech-factory finalize --config config --execution-id <id>`."
             ),
         },
         {
@@ -245,7 +245,7 @@ def render_organization(config: FactoryConfig, *, repo_root: Path, out_dir: Path
             "prompt": (
                 "Claim the next refinement task with `carbetech-factory claim --config config "
                 "--role sofia --worker-id orca-sofia`, refine acceptance criteria per your SOUL.md, "
-                "and release the lease with `carbetech-factory release`."
+                "and finalize through the unified pipeline with `carbetech-factory finalize --config config --execution-id <id>`."
             ),
         },
         {
@@ -266,6 +266,12 @@ def render_organization(config: FactoryConfig, *, repo_root: Path, out_dir: Path
     for role in EXECUTION_WORKER_ROLES:
         role_cfg = {**defaults_cfg, **(roles_cfg.get(role) or {})}
         cron, title = worker_schedules.get(role, ("*/3 * * * *", f"Run {role} stage"))
+        verdict_hint = (
+            " Emit an explicit structured verdict (`--verdict approved|changes_requested|inconclusive` "
+            "or `FACTORY_VERDICT: ...`); anything ambiguous is treated as `inconclusive` and blocks progression."
+            if role in ("review", "spec-review", "security-review", "visual-review")
+            else ""
+        )
         automation_entries.append(
             {
                 "bot": role,
@@ -279,7 +285,9 @@ def render_organization(config: FactoryConfig, *, repo_root: Path, out_dir: Path
                     f"`carbetech-factory claim --config config --role {role} --worker-id orca-{role}` "
                     f"to acquire an atomic lease and target project/issue JSON. Execute the stage in an "
                     f"isolated workspace following your SOUL.md, renew long runs via `carbetech-factory heartbeat`, "
-                    f"and finish by calling `carbetech-factory release --execution-id <id> --status completed`."
+                    f"and finish by calling `carbetech-factory finalize --config config --execution-id <id>` "
+                    f"(runs guard, push, PR update, SHA attestation, policy, label transition, and lease release)."
+                    f"{verdict_hint}"
                 ),
             }
         )

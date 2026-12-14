@@ -227,11 +227,50 @@ def _cmd_heartbeat(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
-def _cmd_release(args: argparse.Namespace) -> int:
+def _cmd_finalize(args: argparse.Namespace) -> int:
+    """Single unified finalization command called by Orca automations after stage work."""
     cfg = load_factory_config(args.config)
-    state = StateStore(cfg.resolve_path(cfg.runtime.state_db_path))
-    ok = state.release_lease(args.execution_id, status=args.status)
-    return 0 if ok else 1
+    secret = resolve_approval_secret()
+    github = GhCliGitHubClient()
+    runtime = FactoryRuntime(config=cfg, github=github, approval_secret=secret)
+
+    output_text = args.output or ""
+    if args.output_file:
+        output_text = Path(args.output_file).read_text(encoding="utf-8")
+
+    ws = Path(args.workspace) if args.workspace else None
+    outcome = runtime.finalize_execution(
+        execution_id=args.execution_id,
+        workspace=ws,
+        output_text=output_text,
+        verdict=args.verdict,
+        failed=args.failed,
+        failure_reason=args.failure_reason or "",
+        base_sha=args.base_sha or "",
+        run_validation=args.validate_workspace,
+        execute_production_deploy=args.deploy,
+    )
+    print(json.dumps(outcome.__dict__, indent=2, default=str))
+    return 0 if outcome.status in ("advanced", "completed") else 1
+
+
+def _cmd_release(args: argparse.Namespace) -> int:
+    """Delegate to unified finalization by default; `--force-lease-only` is emergency lease cleanup only."""
+    if args.force_lease_only:
+        cfg = load_factory_config(args.config)
+        state = StateStore(cfg.resolve_path(cfg.runtime.state_db_path))
+        ok = state.release_lease(args.execution_id, status=args.status)
+        return 0 if ok else 1
+    args.workspace = getattr(args, "workspace", "")
+    args.output = getattr(args, "output", "")
+    args.output_file = getattr(args, "output_file", "")
+    args.verdict = getattr(args, "verdict", None)
+    args.failed = args.status in ("failed", "blocked")
+    args.failure_reason = "" if not args.failed else f"worker_reported_{args.status}"
+    args.base_sha = getattr(args, "base_sha", "")
+    args.validate_workspace = False
+    args.deploy = False
+    return _cmd_finalize(args)
 
 
 def _cmd_tick(args: argparse.Namespace) -> int:
@@ -466,10 +505,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_hb.add_argument("--execution-id", required=True)
     p_hb.set_defaults(func=_cmd_heartbeat)
 
-    p_rel = sub.add_parser("release", help="Release an active worker execution lease")
+    p_fin = sub.add_parser(
+        "finalize",
+        help="Run unified stage finalization (guard, push, PR, SHA attestation, policy, transition, release)",
+    )
+    p_fin.add_argument("--config", default="config")
+    p_fin.add_argument("--execution-id", required=True)
+    p_fin.add_argument("--workspace", default="")
+    p_fin.add_argument("--base-sha", default="")
+    p_fin.add_argument("--output", default="")
+    p_fin.add_argument("--output-file", default="")
+    p_fin.add_argument("--verdict", choices=["approved", "changes_requested", "inconclusive"], default=None)
+    p_fin.add_argument("--failed", action="store_true")
+    p_fin.add_argument("--failure-reason", default="")
+    p_fin.add_argument("--validate-workspace", action="store_true")
+    p_fin.add_argument("--deploy", action="store_true")
+    p_fin.set_defaults(func=_cmd_finalize)
+
+    p_rel = sub.add_parser("release", help="Finalize stage (or release lease only with --force-lease-only)")
     p_rel.add_argument("--config", default="config")
     p_rel.add_argument("--execution-id", required=True)
     p_rel.add_argument("--status", default="completed", choices=["completed", "failed", "blocked"])
+    p_rel.add_argument("--verdict", choices=["approved", "changes_requested", "inconclusive"], default=None)
+    p_rel.add_argument("--workspace", default="")
+    p_rel.add_argument("--force-lease-only", action="store_true")
     p_rel.set_defaults(func=_cmd_release)
 
     p_tick = sub.add_parser("tick", help="Run one live scheduling & execution cycle")

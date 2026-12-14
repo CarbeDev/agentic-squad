@@ -386,6 +386,13 @@ class StateStore:
             conn.execute("COMMIT")
             return cur.rowcount == 1
 
+    def get_lease(self, execution_id: str) -> Lease | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM leases WHERE execution_id = ?", (execution_id,)
+            ).fetchone()
+            return self._row_to_lease(row) if row else None
+
     def release_lease(self, execution_id: str, status: str = "completed") -> bool:
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")

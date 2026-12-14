@@ -104,6 +104,20 @@ def parse_gh_issue_json(repo: str, item: dict[str, Any]) -> GitHubIssue:
         elif low.startswith("factory:stage:"):
             stage = lbl.strip()[len("factory:stage:") :]
 
+    comments_raw = item.get("comments") or []
+    comments: list[dict[str, Any]] = []
+    for c in comments_raw:
+        if isinstance(c, dict):
+            author_val = c.get("author")
+            author = author_val.get("login", "") if isinstance(author_val, dict) else str(author_val or "")
+            comments.append(
+                {
+                    "author": author,
+                    "body": str(c.get("body") or ""),
+                    "created_at": parse_iso8601(c.get("createdAt")),
+                }
+            )
+
     return GitHubIssue(
         repo=repo,
         number=int(item["number"]),
@@ -116,8 +130,23 @@ def parse_gh_issue_json(repo: str, item: dict[str, Any]) -> GitHubIssue:
         sensitive_domains=sensitive_domains,
         depends_on=deps,
         created_at=parse_iso8601(item.get("createdAt")),
+        comments=comments,
         stage=stage,
     )
+
+
+def build_gh_merge_args(
+    repo: str,
+    pr_number: int,
+    *,
+    merge_method: str = "rebase",
+    expected_head_sha: str | None = None,
+) -> list[str]:
+    """Build exact `gh pr merge` arguments, atomically pinning `--match-head-commit` when SHA is provided."""
+    args = ["pr", "merge", str(pr_number), "-R", repo, f"--{merge_method}", "--delete-branch"]
+    if expected_head_sha:
+        args.extend(["--match-head-commit", expected_head_sha])
+    return args
 
 
 def parse_gh_pr_json(
@@ -245,7 +274,13 @@ class GitHubClient(Protocol):
         draft: bool = False,
         ci_passed: bool = True,
     ) -> GitHubPullRequest: ...
-    def merge_pr(self, repo: str, pr_number: int, merge_method: str = "rebase") -> bool: ...
+    def merge_pr(
+        self,
+        repo: str,
+        pr_number: int,
+        merge_method: str = "rebase",
+        expected_head_sha: str | None = None,
+    ) -> bool: ...
     def create_release(self, repo: str, tag: str, notes: str) -> dict[str, Any]: ...
 
 
@@ -414,10 +449,19 @@ class InMemoryGitHubClient:
             pr.commits.append(CommitRecord(sha=sha, role=role, subject=subject, files=tuple(files)))
             return pr
 
-    def merge_pr(self, repo: str, pr_number: int, merge_method: str = "rebase") -> bool:
+    def merge_pr(
+        self,
+        repo: str,
+        pr_number: int,
+        merge_method: str = "rebase",
+        expected_head_sha: str | None = None,
+    ) -> bool:
         with self._lock:
             pr = self.prs.get((repo, pr_number))
             if not pr or pr.state != "open":
+                return False
+            if expected_head_sha and pr.head_sha != expected_head_sha:
+                # Mirrors GitHub `--match-head-commit`: reject merge if a new commit arrived!
                 return False
             pr.state = "merged"
             pr.comments.append({"author": "factory-release", "body": f"Merged via {merge_method}", "created_at": time.time()})
@@ -469,7 +513,7 @@ class GhCliGitHubClient:
                 "-R",
                 repo,
                 "--json",
-                "number,title,body,labels,state,createdAt",
+                "number,title,body,labels,state,createdAt,comments",
             ]
         )
         item = json.loads(raw)
@@ -582,9 +626,24 @@ class GhCliGitHubClient:
             raise RuntimeError(f"Failed to retrieve created PR for {repo}#{issue_number}")
         return pr
 
-    def merge_pr(self, repo: str, pr_number: int, merge_method: str = "rebase") -> bool:
-        self._run_gh(["pr", "merge", str(pr_number), "-R", repo, f"--{merge_method}", "--delete-branch"])
-        return True
+    def merge_pr(
+        self,
+        repo: str,
+        pr_number: int,
+        merge_method: str = "rebase",
+        expected_head_sha: str | None = None,
+    ) -> bool:
+        args = build_gh_merge_args(
+            repo,
+            pr_number,
+            merge_method=merge_method,
+            expected_head_sha=expected_head_sha,
+        )
+        try:
+            self._run_gh(args)
+            return True
+        except subprocess.CalledProcessError:
+            return False
 
     def create_release(self, repo: str, tag: str, notes: str) -> dict[str, Any]:
         self._run_gh(["release", "create", tag, "-R", repo, "--notes", notes])

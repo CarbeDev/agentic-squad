@@ -616,3 +616,360 @@ def test_p1_tick_executes_multi_project_tasks_truly_in_parallel(tmp_path: Path):
     assert len(outcomes) == 3
     assert {o.project_id for o in outcomes} == {"hailing", "snapmare", "burnary"}
     assert all(o.status == "advanced" for o in outcomes)
+
+
+# Round 2 P0 #1: Unified finalization pipeline for Orca automations (`finalize_execution`)
+def test_round2_p0_unified_finalization_for_orca_automations(tmp_path: Path):
+    import yaml
+    from factory.render_org import render_organization
+
+    bare, local = _init_real_git_repos(tmp_path)
+    cfg = load_factory_config(CONFIG_DIR)
+    hailing_real = replace(cfg.projects["hailing"], local_clone_path=str(local))
+    cfg_real = replace(cfg, projects={**cfg.projects, "hailing": hailing_real})
+
+    state = StateStore(tmp_path / "orca_fin.db")
+    gh = InMemoryGitHubClient()
+    rt = FactoryRuntime(
+        config=cfg_real,
+        github=gh,
+        state=state,
+        backend=MockProviderBackend(),
+        approval_secret=HARDENING_SECRET,
+        workspaces=WorkspaceManager(tmp_path / "ws", nix_enabled=False),
+    )
+    issue = gh.create_issue(
+        hailing_real.repo,
+        title="Unified Orca finalize end-to-end",
+        body="docs",
+        labels=["type:docs", "risk:low"],
+        issue_type="docs",
+        declared_risk="low",
+    )
+
+    # 1. Orca `dev` automation claims lease, edits real git workspace, calls `finalize_execution`
+    t_dev = rt.scheduler.claim_next(worker_id="orca-dev", role="dev")
+    assert t_dev is not None
+    with rt.workspaces.ephemeral_workspace(
+        execution_id=t_dev.lease.execution_id, project=hailing_real, branch_name="factory/1-task"
+    ) as ws:
+        base_sha = subprocess.check_output(["git", "-C", str(ws), "rev-parse", "HEAD"], text=True).strip()
+        subprocess.run(["git", "-C", str(ws), "config", "user.email", "dev@carbetech.test"], check=True)
+        subprocess.run(["git", "-C", str(ws), "config", "user.name", "Orca Dev"], check=True)
+        (ws / "src" / "orca_change.py").write_text("x = 1\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(ws), "add", "src/orca_change.py"], check=True)
+        subprocess.run(
+            ["git", "-C", str(ws), "commit", "-qm", "docs: unified finalize", "-m", "Factory-Role: dev"],
+            check=True,
+        )
+        out_dev = rt.finalize_execution(
+            execution_id=t_dev.lease.execution_id,
+            workspace=ws,
+            base_sha=base_sha,
+            output_text="Implemented cleanly",
+        )
+    assert out_dev.status == "advanced" and out_dev.next_stage == "review"
+    assert "factory:stage:review" in issue.labels
+    pr = gh.get_pr_for_issue(hailing_real.repo, issue.number)
+    assert pr is not None and pr.changed_files == ["src/orca_change.py"]
+
+    # 2. Orca `review` automation claims, emits explicit `approved` verdict, calls `finalize_execution`
+    t_rev = rt.scheduler.claim_next(worker_id="orca-review", role="review")
+    assert t_rev is not None
+    out_rev = rt.finalize_execution(
+        execution_id=t_rev.lease.execution_id,
+        output_text="All criteria verified.\nFACTORY_VERDICT: approved",
+    )
+    assert out_rev.status == "advanced" and out_rev.next_stage == "ci"
+    assert state.has_valid_stage_attestation(
+        project_id=hailing_real.id,
+        issue_number=issue.number,
+        stage_type="code_review",
+        artifact_sha=pr.head_sha,
+        secret_key=HARDENING_SECRET,
+    )
+
+    # 3. Orca `gatekeeper` (ci) + `release` (merge) finalize through the exact same pipeline
+    t_ci = rt.scheduler.claim_next(worker_id="orca-gatekeeper", role="gatekeeper")
+    assert t_ci is not None
+    out_ci = rt.finalize_execution(execution_id=t_ci.lease.execution_id)
+    assert out_ci.status == "advanced" and out_ci.next_stage == "merge"
+
+    t_rel = rt.scheduler.claim_next(worker_id="orca-release", role="release")
+    assert t_rel is not None
+    out_rel = rt.finalize_execution(execution_id=t_rel.lease.execution_id)
+    assert out_rel.status == "completed" and out_rel.merged is True
+    assert pr.state == "merged"
+
+    # Verify rendered Orca automations wire `carbetech-factory finalize`
+    render_out = tmp_path / "rendered_org"
+    render_organization(cfg_real, repo_root=REPO_ROOT, out_dir=render_out)
+    autos = yaml.safe_load((render_out / "automations.yaml").read_text(encoding="utf-8"))["automations"]
+    dev_auto = next(a for a in autos if a["bot"] == "dev")
+    rev_auto = next(a for a in autos if a["bot"] == "review")
+    assert "carbetech-factory finalize" in dev_auto["prompt"]
+    assert "FACTORY_VERDICT" in rev_auto["prompt"]
+
+
+# Round 2 P0 #2: Strict 3-state structured review verdicts (`approved`, `changes_requested`, `inconclusive`)
+def test_round2_p0_strict_three_state_review_verdicts_fail_closed(tmp_path: Path):
+    from factory.providers import parse_structured_review_verdict
+
+    # Empty, vague prose, malformed JSON, and contradictory verdicts MUST all be `inconclusive`!
+    assert parse_structured_review_verdict("") == "inconclusive"
+    assert parse_structured_review_verdict("Looks good to me, nice work!") == "inconclusive"
+    assert parse_structured_review_verdict('{"verdict": "probably_ok"}') == "inconclusive"
+    assert parse_structured_review_verdict("FACTORY_VERDICT: approved\nFACTORY_VERDICT: changes_requested") == "inconclusive"
+
+    # Unambiguous structured formats succeed
+    assert parse_structured_review_verdict("Checked everything.\nFACTORY_VERDICT: approved") == "approved"
+    assert parse_structured_review_verdict("Bug on line 10.\nFACTORY_VERDICT: changes_requested") == "changes_requested"
+    assert parse_structured_review_verdict('{"verdict": "approved", "notes": "ok"}') == "approved"
+    assert parse_structured_review_verdict('{"verdict": "inconclusive"}') == "inconclusive"
+
+    # Verify runtime blocks progression on `inconclusive` review and does NOT record passing attestation
+    cfg = load_factory_config(CONFIG_DIR)
+    state = StateStore(tmp_path / "rev.db")
+    gh = InMemoryGitHubClient()
+    rt = FactoryRuntime(
+        config=cfg,
+        github=gh,
+        state=state,
+        backend=MockProviderBackend(),
+        approval_secret=HARDENING_SECRET,
+        workspaces=WorkspaceManager(tmp_path / "ws", nix_enabled=False),
+    )
+    hailing = rt.registry.get("hailing")
+    issue = gh.create_issue(
+        hailing.repo,
+        title="Ambiguous review test",
+        body="docs",
+        labels=["type:docs", "risk:low", "factory:stage:review"],
+        issue_type="docs",
+        declared_risk="low",
+    )
+    pr = gh.create_or_update_pr(
+        hailing.repo,
+        issue_number=issue.number,
+        branch="factory/1-task",
+        base_branch="main",
+        title="Docs",
+        body="Closes #1",
+        changed_files=["src/a.py"],
+        diff_lines=5,
+        commit=CommitRecord(sha="", role="dev", subject="docs: a", files=("src/a.py",)),
+        draft=False,
+        ci_passed=True,
+    )
+
+    t1 = rt.scheduler.claim_next(worker_id="orca-review", role="review")
+    assert t1 is not None
+    out_inc = rt.finalize_execution(
+        execution_id=t1.lease.execution_id,
+        output_text="Looks pretty good overall, maybe check edge cases.",  # No structured verdict!
+    )
+    assert out_inc.status == "needs_human"
+    assert out_inc.reason == "review_verdict_inconclusive"
+    assert "factory:stage:ci" not in issue.labels
+    assert not state.has_valid_stage_attestation(
+        project_id=hailing.id,
+        issue_number=issue.number,
+        stage_type="code_review",
+        artifact_sha=pr.head_sha,
+        secret_key=HARDENING_SECRET,
+    )
+
+    # `changes_requested` transitions back to `development` and records failed attestation
+    issue2 = gh.create_issue(
+        hailing.repo,
+        title="Rejected review test",
+        body="docs",
+        labels=["type:docs", "risk:low", "factory:stage:review"],
+        issue_type="docs",
+        declared_risk="low",
+    )
+    pr2 = gh.create_or_update_pr(
+        hailing.repo,
+        issue_number=issue2.number,
+        branch="factory/2-task",
+        base_branch="main",
+        title="Docs 2",
+        body="Closes #2",
+        changed_files=["src/b.py"],
+        diff_lines=5,
+        commit=CommitRecord(sha="", role="dev", subject="docs: b", files=("src/b.py",)),
+        draft=False,
+        ci_passed=True,
+    )
+    t2 = rt.scheduler.claim_next(worker_id="orca-review", role="review")
+    assert t2 is not None
+    out_rej = rt.finalize_execution(
+        execution_id=t2.lease.execution_id,
+        output_text="Missing null check.\nFACTORY_VERDICT: changes_requested",
+    )
+    assert out_rej.status == "rejected"
+    assert out_rej.next_stage == "development"
+    assert "factory:stage:development" in issue2.labels
+    assert not state.has_valid_stage_attestation(
+        project_id=hailing.id,
+        issue_number=issue2.number,
+        stage_type="code_review",
+        artifact_sha=pr2.head_sha,
+        secret_key=HARDENING_SECRET,
+    )
+
+
+# Round 2 P0 #3: Atomic `--match-head-commit <sha>` merge pinning
+def test_round2_p0_atomic_merge_match_head_commit_sha(tmp_path: Path):
+    from factory.github_adapter import build_gh_merge_args
+
+    args = build_gh_merge_args(
+        "carbetech/hailing",
+        42,
+        merge_method="rebase",
+        expected_head_sha="deadbeef12345678",
+    )
+    assert "--match-head-commit" in args
+    assert args[args.index("--match-head-commit") + 1] == "deadbeef12345678"
+
+    # Simulate a race: a new commit lands on the PR right before `merge_pr` executes!
+    cfg = load_factory_config(CONFIG_DIR)
+    state = StateStore(tmp_path / "race.db")
+    gh = InMemoryGitHubClient()
+    rt = FactoryRuntime(
+        config=cfg,
+        github=gh,
+        state=state,
+        backend=MockProviderBackend(),
+        approval_secret=HARDENING_SECRET,
+        workspaces=WorkspaceManager(tmp_path / "ws", nix_enabled=False),
+    )
+    hailing = rt.registry.get("hailing")
+    issue = gh.create_issue(
+        hailing.repo,
+        title="Merge race condition test",
+        body="docs",
+        labels=["type:docs", "risk:low", "factory:stage:merge"],
+        issue_type="docs",
+        declared_risk="low",
+    )
+    pr = gh.create_or_update_pr(
+        hailing.repo,
+        issue_number=issue.number,
+        branch="factory/1-task",
+        base_branch="main",
+        title="Docs",
+        body="Closes #1",
+        changed_files=["src/a.py"],
+        diff_lines=5,
+        commit=CommitRecord(sha="", role="dev", subject="docs: a", files=("src/a.py",)),
+        draft=False,
+        ci_passed=True,
+    )
+    state.record_stage_attestation(
+        project_id=hailing.id,
+        issue_number=issue.number,
+        stage_type="code_review",
+        artifact_sha=pr.head_sha,
+        execution_id="exec-r",
+        role="review",
+        outcome="passed",
+        secret_key=HARDENING_SECRET,
+    )
+
+    orig_merge = gh.merge_pr
+
+    def racy_merge(repo, pr_number, merge_method="rebase", expected_head_sha=None):
+        # Sneaky commit pushed AFTER verification, right before merge executes!
+        gh.push_commit_to_pr(repo, pr_number, role="dev", subject="sneaky", files=["src/sneaky.py"])
+        return orig_merge(repo, pr_number, merge_method=merge_method, expected_head_sha=expected_head_sha)
+
+    gh.merge_pr = racy_merge  # type: ignore[method-assign]
+    out = rt.tick(max_workers=1)[0]
+    assert out.status == "failed"
+    assert out.merged is False
+    assert "head_sha_changed" in out.reason
+    assert pr.state == "open"
+
+
+# Round 2 P1: Two-phase reconciled idempotency for PR creation/updates AND GitHub comments
+def test_round2_p1_two_phase_reconciled_idempotency_for_prs_and_comments(tmp_path: Path):
+    cfg = load_factory_config(CONFIG_DIR)
+    state = StateStore(tmp_path / "idem2.db")
+    gh = InMemoryGitHubClient()
+    rt = FactoryRuntime(
+        config=cfg,
+        github=gh,
+        state=state,
+        backend=MockProviderBackend(),
+        approval_secret=HARDENING_SECRET,
+        workspaces=WorkspaceManager(tmp_path / "ws", nix_enabled=False),
+    )
+    hailing = rt.registry.get("hailing")
+    issue = gh.create_issue(
+        hailing.repo,
+        title="PR & comment crash recovery",
+        body="docs",
+        labels=["type:docs", "risk:low"],
+        issue_type="docs",
+        declared_risk="low",
+    )
+
+    # 1. Crash left `pr_key` in_flight BEFORE PR was created on GitHub -> recovery MUST create PR!
+    pr_key = f"pr_update:{hailing.id}:{issue.number}:development:src/feature_{issue.number}.py"
+    state.begin_side_effect(
+        idem_key=pr_key,
+        execution_id="crashed-pr",
+        project_id=hailing.id,
+        issue_number=issue.number,
+        action="create_or_update_pr",
+    )
+    assert gh.get_pr_for_issue(hailing.repo, issue.number) is None
+
+    # Also leave `comment_key` in_flight BEFORE comment was posted on GitHub -> recovery MUST post comment!
+    comment_key = f"comment:{hailing.id}:{issue.number}:development:review"
+    state.begin_side_effect(
+        idem_key=comment_key,
+        execution_id="crashed-comment",
+        project_id=hailing.id,
+        issue_number=issue.number,
+        action="comment_issue",
+    )
+    assert len(issue.comments) == 0
+
+    out = rt.tick(max_workers=1)[0]
+    assert out.status == "advanced"
+    assert gh.get_pr_for_issue(hailing.repo, issue.number) is not None
+    assert state.get_side_effect_status(pr_key) == "committed"
+    assert len(issue.comments) == 1
+    assert f"<!-- factory:idem={comment_key} -->" in issue.comments[0]["body"]
+    assert state.get_side_effect_status(comment_key) == "committed"
+
+    # 2. Now simulate crash AFTER comment posted on GitHub BEFORE commit_side_effect -> reconcile without duplicate!
+    comment_key_2 = f"comment:{hailing.id}:{issue.number}:review:ci"
+    gh.comment_issue(
+        hailing.repo,
+        issue.number,
+        f"Already posted before crash\n\n<!-- factory:idem={comment_key_2} -->",
+        author="review",
+    )
+    count_before = len(issue.comments)
+    state.begin_side_effect(
+        idem_key=comment_key_2,
+        execution_id="crashed-after-post",
+        project_id=hailing.id,
+        issue_number=issue.number,
+        action="comment_issue",
+    )
+    rt._post_comment_reconciled(
+        project=hailing,
+        issue=issue,
+        comment_key=comment_key_2,
+        execution_id="recovery-exec",
+        body="Retry post",
+        author="review",
+        now=1_000_000.0,
+    )
+    assert len(issue.comments) == count_before, "Must reconcile against existing GitHub comment marker without duplicating"
+    assert state.get_side_effect_status(comment_key_2) == "committed"
+

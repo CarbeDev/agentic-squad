@@ -88,7 +88,8 @@ bash tests/test.sh && pytest -v
 | `python3 -m factory precheck --config config --role <role>` | Orca automation precheck: exits 0 only when fair, policy-eligible work exists for `<role>` (recovers expired leases) |
 | `python3 -m factory claim --config config --role <role> --worker-id <id>` | Atomically claim the next fair eligible task for an Orca bot role and emit target project/issue JSON |
 | `python3 -m factory heartbeat --execution-id <id>` | Renew an active worker lease TTL during long Orca runs |
-| `python3 -m factory release --execution-id <id> --status completed` | Release an active worker lease after stage completion |
+| `python3 -m factory finalize --config config --execution-id <id>` | Unified stage finalization (guard, push, PR update, structured verdict, SHA attestation, atomic `--match-head-commit` merge, label transition, lease release) |
+| `python3 -m factory release --execution-id <id>` | Delegates to `finalize` by default (`--force-lease-only` for emergency manual lease cleanup) |
 | `python3 -m factory tick --config config` | Optional batch scheduling & execution cycle (alternative to native Orca automations) |
 | `python3 -m factory demo --config config` | Run deterministic multi-project end-to-end demonstration |
 
